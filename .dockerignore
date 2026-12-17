@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+Dashboard_Shuttlecock_Colab.ipynb
+dataset_shuttlecock/
+saved_models/
+.git/

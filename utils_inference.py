@@ -694,9 +694,10 @@ def scan_model_variants(model_dir):
 
 
 def _strip_unknown_keras_keys(obj):
-    """Hapus field config Keras versi baru (mis. quantization_config) agar kompatibel lintas versi."""
+    """Hapus field config Keras versi baru agar model .keras tetap kompatibel lintas versi."""
     if isinstance(obj, dict):
-        obj.pop("quantization_config", None)
+        for key in ("quantization_config", "input_axes", "output_axes"):
+            obj.pop(key, None)
         for val in obj.values():
             _strip_unknown_keras_keys(val)
     elif isinstance(obj, list):

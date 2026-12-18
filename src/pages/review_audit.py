@@ -19,8 +19,8 @@ from src.state import (
     MODEL_DIR,
     REVIEW_LOG_PATH,
     REVIEW_SOURCES,
+    ensure_remote_models_ready,
     execute_and_cache_live_test,
-    get_cached_models,
     get_history_entry_by_id,
     get_test_split_df,
     load_review_log,
@@ -39,7 +39,8 @@ def render_page_review_audit():
         "Pilihan sumber citra dan log ulasan tersimpan otomatis.",
     )
 
-    models_bundle = get_cached_models(str(MODEL_DIR))
+    ensure_remote_models_ready(str(MODEL_DIR))
+    models_bundle = None
     df_test = get_test_split_df(str(DATA_DIR))
     hist = st.session_state.get("live_history", [])
 

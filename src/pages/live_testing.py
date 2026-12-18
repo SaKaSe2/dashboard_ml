@@ -22,6 +22,7 @@ from src.state import (
     execute_and_cache_live_test,
     fmt_pct,
     get_cached_models,
+    get_cached_variant_bundle,
     get_history_entry_by_id,
     get_test_split_df,
     go_to_review_for_entry,
@@ -208,7 +209,8 @@ def render_page_live_testing():
         "Pengujian Citra Langsung",
         "Uji citra shuttlecock lewat upload, kamera, atau sampel uji. Default menampilkan seluruh model aktif untuk perbandingan langsung.",
     )
-    models_bundle = get_cached_models(str(MODEL_DIR))
+    ensure_remote_models_ready(str(MODEL_DIR))
+    models_bundle = None
     variant_status = scan_model_variants(str(MODEL_DIR))
 
     # Bar status ringkas 1 baris + tombol sinkronisasi sejajar persis
@@ -239,6 +241,7 @@ def render_page_live_testing():
                 got = download_models_from_public_drive(MODEL_DIR, DRIVE_MODEL_FOLDER_ID)
             ensure_remote_models_ready.clear()
             get_cached_models.clear()
+            get_cached_variant_bundle.clear()
             if got:
                 st.session_state["pending_toast"] = f"Berhasil memuat {len(got)} file model dari Drive."
                 st.rerun()

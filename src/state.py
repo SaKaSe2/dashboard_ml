@@ -27,9 +27,11 @@ from utils_inference import (
     download_models_from_public_drive,
     load_live_cache_history,
     load_saved_models,
+    load_variant_bundle,
     predict_variant,
     save_live_cache_entry,
     scan_local_dataset,
+    scan_model_variants,
 )
 
 NAV_PAGES = [
@@ -248,6 +250,13 @@ def get_cached_models(model_dir_str):
     return load_saved_models(model_dir_str)
 
 
+@st.cache_resource(max_entries=2, show_spinner=False)
+def get_cached_variant_bundle(model_dir_str, variant_id):
+    """Muat satu varian model secara lazy dengan batas cache agar hemat RAM di cloud."""
+    ensure_remote_models_ready(model_dir_str)
+    return load_variant_bundle(model_dir_str, variant_id)
+
+
 @st.cache_data(show_spinner=False)
 def get_cached_dataset(data_dir_str):
     return scan_local_dataset(data_dir_str)
@@ -346,15 +355,15 @@ def run_predictions_cached(img_bgr, models_bundle, variant_ids):
     img_hash = compute_image_hash(img_bgr)
     pred_cache = st.session_state["pred_cache"]
     xai_cache = st.session_state["xai_cache"]
-    bundles = models_bundle.get("variants", {})
+    bundles = models_bundle.get("variants", {}) if isinstance(models_bundle, dict) else {}
 
     outputs = []
     for vid in variant_ids:
-        bundle = bundles.get(vid)
-        if bundle is None:
-            continue
         ckey = (img_hash, vid)
         if ckey not in pred_cache:
+            bundle = bundles.get(vid) or get_cached_variant_bundle(str(MODEL_DIR), vid)
+            if bundle is None:
+                continue
             res = predict_variant(img_bgr, bundle)
             spec = bundle["spec"]
             if spec["kind"] != "svm":

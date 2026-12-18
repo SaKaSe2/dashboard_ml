@@ -28,9 +28,10 @@ from src.state import (  # noqa: E402
     DATA_DIR,
     MODEL_DIR,
     NAV_PAGES,
+    ensure_remote_models_ready,
     get_cached_dataset,
-    get_cached_models,
     init_persistent_state,
+    scan_model_variants,
 )
 from src.styles import CUSTOM_CSS  # noqa: E402
 
@@ -44,9 +45,10 @@ def main():
         st.session_state["pending_toast"] = None
 
     dfs_side = get_cached_dataset(str(DATA_DIR))
-    mods_side = get_cached_models(str(MODEL_DIR))
+    ensure_remote_models_ready(str(MODEL_DIR))
+    variant_status_side = scan_model_variants(str(MODEL_DIR))
     n_orig = len(dfs_side.get("Original", pd.DataFrame()))
-    n_models = len(mods_side.get("variants", {}))
+    n_models = sum(1 for ok in variant_status_side.values() if ok)
     n_variants = len(LIVE_TEST_VARIANTS)
 
     d_dot = "green" if n_orig >= 501 else "amber"

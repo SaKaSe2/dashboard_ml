@@ -1,12 +1,3 @@
----
-title: Shuttlecock QC Dashboard
-colorFrom: gray
-colorTo: green
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # Shuttlecock QC Dashboard
 
 Dashboard Streamlit untuk klasifikasi tingkat kelayakan fisik shuttlecock bulutangkis (Layak, Cukup Layak, Tidak Layak) menggunakan empat pendekatan pemodelan:

@@ -203,7 +203,15 @@ button[data-testid="collapsedControl"] {
 .dot-amber { background-color: var(--amber); }
 .dot-zinc  { background-color: #52525B; }
 
-/* Bar status ringkas 1 baris untuk Live Testing (tinggi 38px persis sama dengan tombol) */
+/* Bar status ringkas 1 baris untuk Live Testing (tinggi & garis atas-bawah persis sama dengan tombol) */
+div[data-testid="stMarkdownContainer"]:has(.status-bar) {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+div[data-testid="stElementContainer"]:has(.status-bar),
+div[data-testid="stElementContainer"]:has(.stButton) {
+    margin-bottom: 0 !important;
+}
 .status-bar {
     display: flex;
     flex-wrap: wrap;
@@ -212,8 +220,11 @@ button[data-testid="collapsedControl"] {
     background-color: var(--surface);
     border: 1px solid var(--border);
     border-radius: 7px;
+    height: 38px;
     min-height: 38px;
+    box-sizing: border-box;
     padding: 0 0.95rem;
+    margin: 0;
     font-size: 0.82rem;
     color: var(--fg-muted);
     font-variant-numeric: tabular-nums;
@@ -459,6 +470,10 @@ span[data-baseweb="tag"] {
 .stLinkButton > a,
 div[data-testid="stFormSubmitButton"] > button {
     border-radius: 7px !important;
+    min-height: 38px !important;
+    height: 38px !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
     font-weight: 500 !important;
     font-size: 0.85rem !important;
     background-color: var(--surface-2) !important;

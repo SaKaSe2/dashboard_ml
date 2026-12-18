@@ -231,8 +231,9 @@ def get_history_entry_by_id(entry_id):
 
 @st.cache_resource(show_spinner="Menyiapkan artefak model dari Google Drive...")
 def ensure_remote_models_ready(model_dir_str):
-    """Unduh otomatis artefak model dari Drive publik saat berjalan di cloud (Hugging Face Spaces)."""
-    if os.environ.get("SHUTTLECOCK_AUTO_SYNC_MODELS") != "1":
+    """Unduh otomatis artefak model dari Drive publik saat berjalan di server cloud."""
+    in_cloud = os.environ.get("SHUTTLECOCK_AUTO_SYNC_MODELS") == "1" or Path("/mount/src").exists()
+    if not in_cloud:
         return []
     mdir = Path(model_dir_str)
     required = ["svm_best.joblib", "cnn_best.keras", "cnn_norm_stats.npz", "tl_best.keras"]

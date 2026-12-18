@@ -1,3 +1,7 @@
+
+
+
+
 FROM python:3.11-slim
 
 # Dependency sistem minimum untuk OpenCV headless, scikit-image/TensorFlow CPU, dan healthcheck

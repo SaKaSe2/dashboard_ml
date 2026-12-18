@@ -40,10 +40,13 @@ from metrics_data import (
     IMG_SIZE_KLASIK,
     IMG_SIZE_TL,
     LABEL_MAP,
+    LIVE_TEST_CATALOG,
+    LIVE_TEST_VARIANTS,
     MODEL_ARTIFACT_FILES,
     SEED,
     VAL_RATIO,
     VALID_EXT,
+    get_live_variant,
 )
 
 
@@ -676,111 +679,236 @@ def train_and_save_best_models(data_root, model_dir, progress_callback=None):
 # 4. Inferensi 3 Model + Visualisasi Grad-CAM & Rekomendasi Quality Control
 # ------------------------------------------------------------------------------
 
-def load_saved_models(model_dir):
-    """Muat model SVM, CNN, dan ResNet50 yang tersedia dengan isolasi error per model."""
+def scan_model_variants(model_dir):
+    """Periksa ketersediaan artefak tiap varian Live Testing tanpa memuat bobot model."""
     mdir = Path(model_dir)
-    loaded = {"svm": None, "cnn": None, "cnn_stats": None, "tl": None}
+    status = {}
+    for variant in LIVE_TEST_VARIANTS:
+        art = mdir / variant["artifact"]
+        ok = art.exists() and art.stat().st_size >= 64
+        if ok and variant.get("norm_stats"):
+            st_path = mdir / variant["norm_stats"]
+            ok = st_path.exists() and st_path.stat().st_size >= 64
+        status[variant["variant_id"]] = bool(ok)
+    return status
 
-    svm_path = mdir / "svm_best.joblib"
-    if svm_path.exists():
-        try:
-            loaded["svm"] = joblib.load(svm_path)
-        except Exception:
-            loaded["svm"] = None
 
-    cnn_path = mdir / "cnn_best.keras"
-    stats_path = mdir / "cnn_norm_stats.npz"
-    tl_path = mdir / "tl_best.keras"
+def load_variant_bundle(model_dir, variant_id):
+    """Muat satu varian Live Testing (model + statistik normalisasi) secara lazy.
 
-    if cnn_path.exists() or tl_path.exists():
-        try:
-            import tensorflow as tf
-        except Exception:
-            return loaded
-        if cnn_path.exists() and stats_path.exists():
-            try:
-                loaded["cnn"] = tf.keras.models.load_model(cnn_path, compile=False)
-                stats = np.load(stats_path)
-                loaded["cnn_stats"] = (stats["mean_ch"], stats["std_ch"])
-            except Exception:
-                loaded["cnn"] = None
-                loaded["cnn_stats"] = None
-        if tl_path.exists():
-            try:
-                loaded["tl"] = tf.keras.models.load_model(tl_path, compile=False)
-            except Exception:
-                loaded["tl"] = None
+    Mengembalikan dict {"spec", "model", "stats"} atau None bila artefak tidak tersedia/gagal dimuat.
+    """
+    mdir = Path(model_dir)
+    spec = get_live_variant(variant_id)
+    if spec is None:
+        return None
+    art = mdir / spec["artifact"]
+    if not art.exists() or art.stat().st_size < 64:
+        return None
+    try:
+        if spec["kind"] == "svm":
+            bundle = joblib.load(art)
+            if spec.get("filter"):
+                bundle["filter"] = spec["filter"]
+            if spec.get("strategy"):
+                bundle["strategy"] = spec["strategy"]
+            return {"spec": spec, "model": bundle, "stats": None}
+        import tensorflow as tf
+
+        model = tf.keras.models.load_model(art, compile=False)
+        stats = None
+        if spec.get("norm_stats"):
+            st_path = mdir / spec["norm_stats"]
+            if st_path.exists():
+                npz = np.load(st_path)
+                stats = (npz["mean_ch"], npz["std_ch"])
+        return {"spec": spec, "model": model, "stats": stats}
+    except Exception:
+        return None
+
+
+def load_saved_models(model_dir):
+    """Muat seluruh varian Live Testing yang tersedia dengan isolasi error per model.
+
+    Mengembalikan kamus lama (svm/cnn/cnn_stats/tl) sekaligus `variants` berisi bundle per variant_id.
+    """
+    mdir = Path(model_dir)
+    loaded = {
+        "svm": None, "cnn": None, "cnn_stats": None, "tl": None,
+        "svm_alt": None, "cnn_alt": None, "cnn_alt_stats": None, "tl_alt": None,
+        "tl_lora": None, "cnn_lora": None, "cnn_lora_stats": None,
+        "variants": {},
+    }
+    legacy_keys = {
+        "klasik_canny_ovr_original": ("svm", None),
+        "klasik_canny_ovo_original": ("svm_alt", None),
+        "cnn_config4_original": ("cnn", "cnn_stats"),
+        "cnn_config3_original": ("cnn_alt", "cnn_alt_stats"),
+        "tl_resnet50_rotate": ("tl", None),
+        "tl_vgg16_rotate": ("tl_alt", None),
+        "lora_vgg16_original": ("tl_lora", None),
+        "lora_cnn_config3_flip": ("cnn_lora", "cnn_lora_stats"),
+    }
+    for spec in LIVE_TEST_VARIANTS:
+        vid = spec["variant_id"]
+        bundle = load_variant_bundle(mdir, vid)
+        if bundle is None:
+            continue
+        loaded["variants"][vid] = bundle
+        if vid in legacy_keys:
+            mk, sk = legacy_keys[vid]
+            loaded[mk] = bundle["model"]
+            if sk:
+                loaded[sk] = bundle["stats"]
     return loaded
 
 
-def predict_svm(img_bgr, svm_bundle):
-    """Prediksi 1 citra menggunakan pipeline SVM terbaik."""
+def _keras_preprocess_for_arch(arch, tensor):
+    """Terapkan preprocessing ImageNet sesuai arsitektur backbone (ResNet50 / VGG16 / MobileNetV2)."""
+    arch_l = str(arch or "").lower()
+    if "vgg" in arch_l:
+        from tensorflow.keras.applications.vgg16 import preprocess_input as prep
+    elif "mobilenet" in arch_l:
+        from tensorflow.keras.applications.mobilenet_v2 import preprocess_input as prep
+    else:
+        from tensorflow.keras.applications.resnet50 import preprocess_input as prep
+    return prep(tensor.copy())
+
+
+def predict_svm(img_bgr, svm_bundle, model_label=None, filter_mode=None):
+    """Prediksi 1 citra menggunakan pipeline SVM (OvR/OvO) dengan filter Sobel/Canny."""
     pipe = svm_bundle["pipeline"]
     classes = svm_bundle.get("classes", CM_LABELS)
-    fmode = svm_bundle.get("filter", "canny")
+    fmode = filter_mode or svm_bundle.get("filter", "canny")
+    strategy = str(svm_bundle.get("strategy", "ovr")).lower()
     feats = extract_classical_features(img_bgr, mode=fmode).reshape(1, -1)
     if hasattr(pipe, "predict_proba"):
         probs = pipe.predict_proba(feats)[0]
     else:
         scores = pipe.decision_function(feats)[0]
+        if np.ndim(scores) == 0:
+            scores = np.array([-float(scores), float(scores)])
         exp_s = np.exp(scores - np.max(scores))
         probs = exp_s / exp_s.sum()
     idx = int(np.argmax(probs))
     return {
-        "model": "Klasik (SVM Canny OvR)",
+        "model": model_label or f"Klasik (SVM {fmode.title()} {strategy.upper()})",
         "pred_label": str(classes[idx]),
         "confidence": float(probs[idx]),
         "probs": {str(classes[i]): float(probs[i]) for i in range(len(classes))},
     }
 
 
-def predict_cnn(img_bgr, cnn_model, cnn_stats):
-    """Prediksi 1 citra menggunakan Custom CNN Config 4."""
+def predict_keras_variant(img_bgr, keras_model, stats, spec):
+    """Prediksi 1 citra untuk varian CNN, TL, CNN+LoRA, atau TL+LoRA sesuai spesifikasi katalog."""
+    kind = spec["kind"]
+    input_size = int(spec.get("input_size", IMG_SIZE_CNN))
+    if kind in ("cnn", "cnn_lora"):
+        tensor = preprocess_cnn_tensor(img_bgr, size=input_size)[np.newaxis, ...].astype(np.float32)
+        if stats is not None:
+            mean_ch, std_ch = stats
+            tensor = (tensor - mean_ch) / std_ch
+    else:
+        tensor = preprocess_tl_tensor(img_bgr, size=input_size)[np.newaxis, ...].astype(np.float32)
+        tensor = _keras_preprocess_for_arch(spec.get("arch", "resnet50"), tensor)
+    probs = keras_model.predict(tensor, verbose=0)[0]
+    idx = int(np.argmax(probs))
+    return {
+        "model": spec.get("full_label") or spec.get("label") or "Model Keras",
+        "pred_label": CM_LABELS[idx],
+        "confidence": float(probs[idx]),
+        "probs": {CM_LABELS[i]: float(probs[i]) for i in range(len(CM_LABELS))},
+        "input_tensor": tensor,
+        "pred_index": idx,
+        "variant_id": spec["variant_id"],
+        "approach": spec["approach"],
+        "variant_label": spec["label"],
+    }
+
+
+def predict_variant(img_bgr, bundle):
+    """Prediksi 1 citra memakai bundle varian dari load_variant_bundle()."""
+    spec = bundle["spec"]
+    if spec["kind"] == "svm":
+        res = predict_svm(
+            img_bgr, bundle["model"], model_label=spec.get("full_label"), filter_mode=spec.get("filter")
+        )
+        res["variant_id"] = spec["variant_id"]
+        res["approach"] = spec["approach"]
+        res["variant_label"] = spec["label"]
+        return res
+    return predict_keras_variant(img_bgr, bundle["model"], bundle.get("stats"), spec)
+
+
+def predict_cnn(img_bgr, cnn_model, cnn_stats, model_label=None, variant_id=None, approach=None):
+    """Prediksi 1 citra menggunakan Custom CNN (kompatibilitas pemanggil lama)."""
     mean_ch, std_ch = cnn_stats
     tensor = preprocess_cnn_tensor(img_bgr, size=IMG_SIZE_CNN)[np.newaxis, ...]
     tensor_norm = (tensor - mean_ch) / std_ch
     probs = cnn_model.predict(tensor_norm, verbose=0)[0]
     idx = int(np.argmax(probs))
-    return {
-        "model": "Deep Learning (Custom CNN)",
+    res = {
+        "model": model_label or "Deep Learning (Custom CNN)",
         "pred_label": CM_LABELS[idx],
         "confidence": float(probs[idx]),
         "probs": {CM_LABELS[i]: float(probs[i]) for i in range(len(CM_LABELS))},
         "input_tensor": tensor_norm,
         "pred_index": idx,
     }
+    if variant_id:
+        res["variant_id"] = variant_id
+    if approach:
+        res["approach"] = approach
+    return res
 
 
-def predict_tl(img_bgr, tl_model):
-    """Prediksi 1 citra menggunakan Transfer Learning ResNet50."""
-    from tensorflow.keras.applications.resnet50 import preprocess_input as prep_resnet
-
+def predict_tl(img_bgr, tl_model, model_label=None, arch="resnet50", variant_id=None, approach=None):
+    """Prediksi 1 citra menggunakan Transfer Learning (kompatibilitas pemanggil lama)."""
     tensor = preprocess_tl_tensor(img_bgr, size=IMG_SIZE_TL)[np.newaxis, ...]
-    tensor_prep = prep_resnet(tensor.copy())
+    tensor_prep = _keras_preprocess_for_arch(arch, tensor)
     probs = tl_model.predict(tensor_prep, verbose=0)[0]
     idx = int(np.argmax(probs))
-    return {
-        "model": "Transfer Learning (ResNet50)",
+    res = {
+        "model": model_label or "Transfer Learning (ResNet50)",
         "pred_label": CM_LABELS[idx],
         "confidence": float(probs[idx]),
         "probs": {CM_LABELS[i]: float(probs[i]) for i in range(len(CM_LABELS))},
         "input_tensor": tensor_prep,
         "pred_index": idx,
     }
+    if variant_id:
+        res["variant_id"] = variant_id
+    if approach:
+        res["approach"] = approach
+    return res
 
 
-def compute_cnn_gradcam(img_bgr, cnn_model, input_tensor, class_idx):
-    """Hitung heatmap Grad-CAM pada lapisan konvolusi terakhir Custom CNN (kompatibel Keras 2 & 3)."""
+def _find_feature_tensor(keras_model, tf):
+    """Cari tensor peta fitur 4D terakhir: Conv2D top-level atau output nested backbone."""
+    conv_layers = [l for l in getattr(keras_model, "layers", []) if isinstance(l, tf.keras.layers.Conv2D)]
+    if conv_layers:
+        return conv_layers[-1].output, None
+    for layer in getattr(keras_model, "layers", []):
+        try:
+            out_shape = tuple(layer.output.shape)
+        except Exception:
+            out_shape = getattr(layer, "output_shape", None)
+        if isinstance(layer, tf.keras.Model) and isinstance(out_shape, tuple) and len(out_shape) == 4:
+            return layer.output, layer
+    return None, None
+
+
+def compute_gradcam_overlay(img_bgr, keras_model, input_tensor, class_idx):
+    """Grad-CAM generik untuk model Keras CNN/TL/LoRA (kompatibel Keras 2 & 3)."""
     import tensorflow as tf
 
     try:
-        conv_layers = [l.name for l in cnn_model.layers if isinstance(l, tf.keras.layers.Conv2D)]
-        if not conv_layers:
+        conv_tensor, _ = _find_feature_tensor(keras_model, tf)
+        if conv_tensor is None:
             return None
-        last_conv = conv_layers[-1]
         grad_model = tf.keras.models.Model(
-            inputs=cnn_model.input,
-            outputs=[cnn_model.get_layer(last_conv).output, cnn_model.output],
+            inputs=keras_model.input,
+            outputs=[conv_tensor, keras_model.output],
         )
         with tf.GradientTape() as tape:
             conv_out, preds = grad_model(tf.cast(input_tensor, tf.float32), training=False)
@@ -788,6 +916,8 @@ def compute_cnn_gradcam(img_bgr, cnn_model, input_tensor, class_idx):
                 preds = preds[0]
             loss = preds[:, class_idx]
         grads = tape.gradient(loss, conv_out)
+        if grads is None:
+            return None
         pooled = tf.reduce_mean(grads, axis=(0, 1, 2))
         heatmap = tf.reduce_sum(tf.multiply(pooled, conv_out[0]), axis=-1)
         heatmap = np.maximum(heatmap.numpy(), 0)
@@ -798,22 +928,17 @@ def compute_cnn_gradcam(img_bgr, cnn_model, input_tensor, class_idx):
         return None
 
 
+def compute_cnn_gradcam(img_bgr, cnn_model, input_tensor, class_idx):
+    """Alias kompatibilitas: Grad-CAM untuk Custom CNN."""
+    return compute_gradcam_overlay(img_bgr, cnn_model, input_tensor, class_idx)
+
+
 def compute_tl_activation_map(img_bgr, tl_model, input_tensor):
-    """Hitung peta aktivasi spasial dari backbone ResNet50 untuk menyoroti area fokus model."""
+    """Hitung peta aktivasi spasial backbone TL sebagai fallback bila Grad-CAM gagal."""
     import tensorflow as tf
 
     try:
-        backbone = None
-        for layer in tl_model.layers:
-            if isinstance(layer, tf.keras.Model) and "resnet" in layer.name.lower():
-                backbone = layer
-                break
-        if backbone is None:
-            for layer in tl_model.layers:
-                out_shape = getattr(layer, "output_shape", None)
-                if isinstance(layer, tf.keras.Model) and isinstance(out_shape, tuple) and len(out_shape) == 4:
-                    backbone = layer
-                    break
+        _, backbone = _find_feature_tensor(tl_model, tf)
         if backbone is None:
             return None
         feat = backbone(tf.cast(input_tensor, tf.float32), training=False)
@@ -882,12 +1007,16 @@ def _serialize_preds(preds):
     """Bersihkan output prediksi dari objek tensor numpy sebelum disimpan ke JSON."""
     clean = []
     for p in preds:
-        clean.append({
+        item = {
             "model": str(p["model"]),
             "pred_label": str(p["pred_label"]),
             "confidence": float(p["confidence"]),
             "probs": {str(k): float(v) for k, v in p["probs"].items()},
-        })
+        }
+        for opt_key in ("variant_id", "approach", "variant_label"):
+            if p.get(opt_key):
+                item[opt_key] = str(p[opt_key])
+        clean.append(item)
     return clean
 
 

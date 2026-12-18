@@ -1,9 +1,9 @@
 """Dashboard Streamlit — Klasifikasi Kelayakan Fisik Shuttlecock Bulutangkis.
 
-Mencakup 3 pendekatan pemodelan (Klasik SVM, Deep Learning CNN, Transfer Learning),
+Mencakup 4 pendekatan pemodelan (Klasik SVM, Deep Learning CNN, Transfer Learning, dan LoRA),
 sinkronisasi dataset dari 3 folder Google Drive, visualisasi lengkap, live testing
-4 mode input dengan disk cache persisten, state lintas halaman anti-reset, dan
-modul Uji & Ulasan Prediksi (human-in-the-loop).
+4 mode input dengan perbandingan 2 model per pendekatan dan disk cache persisten,
+state lintas halaman anti-reset, dan modul Uji & Ulasan Prediksi (human-in-the-loop).
 """
 
 import html
@@ -22,6 +22,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
 
 from metrics_data import (
+    APPROACH_ORDER,
     CLASS_ORDER,
     CM_LABELS,
     CONFUSION_MATRICES,
@@ -32,27 +33,40 @@ from metrics_data import (
     EDA_SUMMARY,
     KLASIK_CV_SCORES,
     KLASIK_TABLES,
+    LIVE_TEST_CATALOG,
+    LIVE_TEST_VARIANTS,
+    LORA_ADAPTER_PARAMS,
+    LORA_CNN_TABLES,
+    LORA_CONFIG,
+    LORA_PER_CLASS,
+    LORA_PROVENANCE,
+    LORA_TL_DELTA,
+    LORA_TL_STANDARD_ACC,
+    LORA_TL_TABLES,
     TL_TABLES,
+    VAL_RATIO,
     compute_error_pairs,
     compute_per_class_metrics,
     get_benchmark_df,
+    get_live_variant,
+    get_live_variants,
 )
 from utils_inference import (
     clear_live_cache_history,
-    compute_cnn_gradcam,
+    compute_gradcam_overlay,
     compute_image_hash,
     compute_tl_activation_map,
     download_models_from_public_drive,
     get_qc_recommendation,
     load_live_cache_history,
-    load_saved_models,
-    predict_cnn,
-    predict_svm,
-    predict_tl,
+    load_saved_models,       # <-- ditambahkan
+    load_variant_bundle,
+    predict_variant,
     read_bgr,
     run_custom_preprocessing,
     save_live_cache_entry,
     scan_local_dataset,
+    scan_model_variants,
     sync_dataset_from_drive,
 )
 
@@ -82,18 +96,19 @@ LIVE_INPUT_MODES = [
     "Sampel Data Uji",
 ]
 
-LIVE_MODEL_OPTIONS = [
-    "Bandingkan Ketiga Model",
-    "Deep Learning (Custom CNN)",
-    "Transfer Learning (ResNet50)",
-    "Klasik (SVM)",
-]
+LIVE_APPROACHES = list(LIVE_TEST_CATALOG.keys())
+LIVE_COMPARE_MODES = ["Bandingkan 2 Model", "Satu Model"]
+LIVE_VARIANT_OPTIONS = [v["full_label"] for v in LIVE_TEST_VARIANTS]
+LIVE_LABEL_TO_ID = {v["full_label"]: v["variant_id"] for v in LIVE_TEST_VARIANTS}
+LIVE_ID_TO_LABEL = {v["variant_id"]: v["full_label"] for v in LIVE_TEST_VARIANTS}
+LIVE_DEFAULT_VARIANT = LIVE_TEST_CATALOG[LIVE_APPROACHES[0]][0]["variant_id"]
 
-SINGLE_MODEL_OPTIONS = [
-    "Deep Learning (Custom CNN)",
-    "Transfer Learning (ResNet50)",
-    "Klasik (SVM)",
-]
+# Pemetaan nama model pada entri cache lama (sebelum katalog 8 varian) ke variant_id.
+LEGACY_MODEL_TO_VARIANT = {
+    "Klasik (SVM Canny OvR)": "klasik_canny_ovr_original",
+    "Deep Learning (Custom CNN)": "cnn_config4_original",
+    "Transfer Learning (ResNet50)": "tl_resnet50_rotate",
+}
 
 REVIEW_SOURCES = [
     "Hasil Live Testing",
@@ -352,6 +367,31 @@ section[data-testid="stSidebar"] label[data-baseweb="radio"] > div:first-child {
     font-size: 0.78rem;
     color: var(--fg-muted);
 }
+.res-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0.35rem 0 0.4rem 0;
+}
+.res-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.67rem;
+    font-weight: 500;
+    padding: 0.12rem 0.45rem;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+    color: var(--fg);
+    background-color: var(--surface-2);
+    white-space: nowrap;
+}
+.res-badge-green {
+    border-color: rgba(34, 197, 94, 0.45);
+    color: #86EFAC;
+}
+.res-badge-amber {
+    border-color: rgba(234, 179, 8, 0.45);
+    color: #FDE68A;
+}
 
 /* Segmented radio horizontal */
 div[data-testid="stRadio"] > div[role="radiogroup"][aria-orientation="horizontal"] {
@@ -587,6 +627,7 @@ COLOR_MAP = {
     "Klasik (SVM)": "#A1A1AA",
     "Deep Learning (CNN)": "#22C55E",
     "Transfer Learning": "#F59E0B",
+    "LoRA": "#60A5FA",
 }
 
 
@@ -613,7 +654,7 @@ def init_persistent_state():
         "p_canny_lo": 0.66,
         "p_canny_hi": 1.33,
         "p_bench_ds": "Semua",
-        "p_bench_apps": ["Klasik (SVM)", "Deep Learning (CNN)", "Transfer Learning"],
+        "p_bench_apps": list(APPROACH_ORDER),
         "p_bench_metric": "Accuracy",
         "p_det_k_ds": "Original",
         "p_det_k_norm": False,
@@ -621,10 +662,13 @@ def init_persistent_state():
         "p_det_dl_norm": False,
         "p_det_tl_ds": "Original",
         "p_det_tl_norm": False,
+        "p_det_lora_ds": "Original",
         "p_live_mode": LIVE_INPUT_MODES[0],
-        "p_live_model": LIVE_MODEL_OPTIONS[0],
+        "p_live_approach": LIVE_APPROACHES[0],
+        "p_live_compare": LIVE_COMPARE_MODES[0],
+        "p_live_single": LIVE_DEFAULT_VARIANT,
         "p_live_threshold": 65,
-        "p_batch_model": SINGLE_MODEL_OPTIONS[0],
+        "p_batch_variant": LIVE_DEFAULT_VARIANT,
         "p_batch_df": None,
         "p_active_live_id": None,
         "p_sample_idx": 0,
@@ -632,7 +676,7 @@ def init_persistent_state():
         "p_last_cam_sig": None,
         "p_rev_src": REVIEW_SOURCES[0],
         "p_rev_live_id": None,
-        "p_rev_model": SINGLE_MODEL_OPTIONS[0],
+        "p_rev_variant": LIVE_DEFAULT_VARIANT,
         "p_audit_idx": 0,
         "p_blind_mode": False,
         "p_rev_upload_id": None,
@@ -841,44 +885,67 @@ def make_learning_curve_fig(history_dict, title_prefix):
         st.plotly_chart(apply_chart_theme(fig_loss, height=330), width="stretch")
 
 
-def run_predictions_cached(img_bgr, models_bundle, choice):
-    """Jalankan inferensi ter-cache berdasarkan hash gambar agar navigasi & slider instan."""
+def resolve_variant_ids(approach, compare_mode, single_variant_id):
+    """Tentukan daftar variant_id yang dijalankan Live Testing (2 model bersamaan atau 1 model)."""
+    variants = LIVE_TEST_CATALOG.get(approach, [])
+    if not variants:
+        return []
+    if compare_mode == "Satu Model":
+        ids = [v["variant_id"] for v in variants]
+        return [single_variant_id if single_variant_id in ids else ids[0]]
+    return [v["variant_id"] for v in variants]
+
+
+def _xai_label_for_kind(kind, label):
+    if kind == "cnn":
+        return f"Grad-CAM (CNN · {label})"
+    if kind == "tl":
+        return f"Grad-CAM (TL · {label})"
+    if kind == "cnn_lora":
+        return f"Grad-CAM (CNN+LoRA · {label})"
+    if kind == "tl_lora":
+        return f"Grad-CAM (TL+LoRA · {label})"
+    return "HOG (SVM)"
+
+
+def run_predictions_cached(img_bgr, models_bundle, variant_ids):
+    """Jalankan inferensi ter-cache untuk daftar variant_id (hasil berurutan sesuai permintaan)."""
+    if isinstance(variant_ids, str):
+        variant_ids = [variant_ids]
     img_hash = compute_image_hash(img_bgr)
     pred_cache = st.session_state["pred_cache"]
     xai_cache = st.session_state["xai_cache"]
-
-    target_models = []
-    if choice in ("Klasik (SVM)", "Bandingkan Ketiga Model") and models_bundle["svm"] is not None:
-        target_models.append("svm")
-    if choice in ("Deep Learning (Custom CNN)", "Bandingkan Ketiga Model") and models_bundle["cnn"] is not None:
-        target_models.append("cnn")
-    if choice in ("Transfer Learning (ResNet50)", "Bandingkan Ketiga Model") and models_bundle["tl"] is not None:
-        target_models.append("tl")
+    bundles = models_bundle.get("variants", {})
 
     outputs = []
-    for mkey in target_models:
-        ckey = (img_hash, mkey)
+    for vid in variant_ids:
+        bundle = bundles.get(vid)
+        if bundle is None:
+            continue
+        ckey = (img_hash, vid)
         if ckey not in pred_cache:
-            if mkey == "svm":
-                pred_cache[ckey] = predict_svm(img_bgr, models_bundle["svm"])
-            elif mkey == "cnn":
-                res = predict_cnn(img_bgr, models_bundle["cnn"], models_bundle["cnn_stats"])
-                cam = compute_cnn_gradcam(img_bgr, models_bundle["cnn"], res["input_tensor"], res["pred_index"])
+            res = predict_variant(img_bgr, bundle)
+            spec = bundle["spec"]
+            if spec["kind"] != "svm":
+                cam = compute_gradcam_overlay(
+                    img_bgr, bundle["model"], res["input_tensor"], res["pred_index"]
+                )
+                if cam is None and spec["kind"] in ("tl", "tl_lora"):
+                    cam = compute_tl_activation_map(img_bgr, bundle["model"], res["input_tensor"])
                 if cam is not None:
-                    xai_cache[(img_hash, "cnn")] = (cam, "Grad-CAM (CNN)")
-                pred_cache[ckey] = {k: v for k, v in res.items() if k != "input_tensor"}
-            elif mkey == "tl":
-                res = predict_tl(img_bgr, models_bundle["tl"])
-                act = compute_tl_activation_map(img_bgr, models_bundle["tl"], res["input_tensor"])
-                if act is not None:
-                    xai_cache[(img_hash, "tl")] = (act, "Activation Map (ResNet50)")
-                pred_cache[ckey] = {k: v for k, v in res.items() if k != "input_tensor"}
+                    xai_cache[(img_hash, vid)] = (
+                        cam,
+                        _xai_label_for_kind(spec["kind"], spec["label"]),
+                    )
+            pred_cache[ckey] = {k: v for k, v in res.items() if k != "input_tensor"}
         outputs.append(pred_cache[ckey])
     return outputs, img_hash
 
 
-def execute_and_cache_live_test(img_bgr, img_name, source_mode, models_bundle, model_choice, actual_label=None):
-    preds, img_hash = run_predictions_cached(img_bgr, models_bundle, model_choice)
+def execute_and_cache_live_test(
+    img_bgr, img_name, source_mode, models_bundle, variant_ids, actual_label=None
+):
+    preds, img_hash = run_predictions_cached(img_bgr, models_bundle, variant_ids)
     if not preds:
         return None, [], img_hash
     entry, updated_hist = save_live_cache_entry(
@@ -928,7 +995,8 @@ def render_page_overview():
         "Shuttlecock QC / Ringkasan",
         "Ringkasan Proyek & Eksplorasi Dataset",
         "Klasifikasi kelayakan fisik shuttlecock bulutangkis menggunakan pengolahan citra digital "
-        "dan perbandingan tiga pendekatan: Klasik (SVM), Deep Learning (Custom CNN), serta Transfer Learning.",
+        "dan perbandingan empat pendekatan: Klasik (SVM), Deep Learning (Custom CNN), "
+        "Transfer Learning, serta LoRA (Low-Rank Adaptation).",
     )
 
     k1, k2, k3, k4 = st.columns(4)
@@ -1146,18 +1214,31 @@ def render_page_overview():
 # Halaman 2: Perbandingan Model
 # ------------------------------------------------------------------------------
 
+def _radar_specificity(approach, dataset):
+    """Specificity makro untuk radar benchmark; LoRA memakai tabel per kelas karena CM lengkap tidak tersedia."""
+    if approach == "LoRA":
+        for sub in ("TL+LoRA", "CNN+LoRA"):
+            info = LORA_PER_CLASS.get(sub, {}).get(dataset)
+            if info is not None:
+                return float(info["macro"]["Specificity"])
+        return float("nan")
+    cm_mat = CONFUSION_MATRICES[approach][dataset]["matrix"]
+    return float(compute_per_class_metrics(cm_mat)["Specificity"].mean())
+
+
 def render_page_benchmark():
     render_page_header(
         "Shuttlecock QC / Perbandingan Model",
         "Perbandingan Performa Antar Pendekatan",
-        "Evaluasi komparatif Klasik (SVM), Deep Learning (Custom CNN), dan Transfer Learning "
-        "pada 101 data uji Original murni lintas tiga skema pelatihan.",
+        "Evaluasi komparatif empat pendekatan: Klasik (SVM), Deep Learning (Custom CNN), "
+        "Transfer Learning, dan LoRA pada 101 data uji Original murni lintas tiga skema pelatihan.",
     )
     df_bench = get_benchmark_df()
 
-    w1, w2, w3 = st.columns(3)
+    w1, w2, w3, w4 = st.columns(4)
     best_all = df_bench.sort_values("Accuracy", ascending=False).iloc[0]
     best_tl = pick_benchmark(df_bench, "Transfer Learning")
+    best_lora = pick_benchmark(df_bench, "LoRA")
     fastest_kl = df_bench[df_bench["Pendekatan"] == "Klasik (SVM)"].sort_values("Waktu (s)").iloc[0]
     render_stat_card(
         w1, "Tertinggi Keseluruhan", fmt_pct(best_all["Accuracy"]),
@@ -1168,14 +1249,18 @@ def render_page_benchmark():
         f'{best_tl["Model Terbaik"]} · {best_tl["Dataset"]}', "amber",
     )
     render_stat_card(
-        w3, "Klasik Tercepat", fmt_pct(fastest_kl["Accuracy"]),
+        w3, "Terbaik LoRA", fmt_pct(best_lora["Accuracy"]),
+        f'{best_lora["Model Terbaik"]} · {best_lora["Dataset"]}', "green",
+    )
+    render_stat_card(
+        w4, "Klasik Tercepat", fmt_pct(fastest_kl["Accuracy"]),
         f'{fastest_kl["Model Terbaik"]} · {fmt_seconds(fastest_kl["Waktu (s)"])} detik', "zinc",
     )
 
     st.write("")
     ds_opts = ["Semua", "Original", "Flip", "Rotate"]
     met_opts = ["Accuracy", "Precision (macro)", "Recall (macro)", "F1 (macro)"]
-    app_opts = ["Klasik (SVM)", "Deep Learning (CNN)", "Transfer Learning"]
+    app_opts = list(APPROACH_ORDER)
 
     f1, f2, f3 = st.columns(3)
     ds_filter = f1.selectbox("Skema Dataset", ds_opts, index=safe_index(ds_opts, st.session_state["p_bench_ds"]))
@@ -1253,8 +1338,9 @@ def render_page_benchmark():
         for _, br in best_rows.iterrows():
             app_name = br["Pendekatan"]
             ds_name = br["Dataset"]
-            cm_mat = CONFUSION_MATRICES[app_name][ds_name]["matrix"]
-            mean_spec = float(compute_per_class_metrics(cm_mat)["Specificity"].mean())
+            mean_spec = _radar_specificity(app_name, ds_name)
+            if np.isnan(mean_spec):
+                continue
             vals = [br["Accuracy"], br["Precision (macro)"], br["Recall (macro)"], mean_spec, br["F1 (macro)"]]
             fig_radar.add_trace(
                 go.Scatterpolar(
@@ -1300,6 +1386,9 @@ def render_page_benchmark():
     kl_rot = pick_benchmark(df_bench, "Klasik (SVM)", "Rotate")
     kl_flip = pick_benchmark(df_bench, "Klasik (SVM)", "Flip")
     kl_fastest_s = df_bench[df_bench["Pendekatan"] == "Klasik (SVM)"]["Waktu (s)"].min()
+    lora_orig = pick_benchmark(df_bench, "LoRA", "Original")
+    lora_flip = pick_benchmark(df_bench, "LoRA", "Flip")
+    lora_rot = pick_benchmark(df_bench, "LoRA", "Rotate")
     st.markdown(
         '<div class="note-box">'
         f"<b>Deep Learning ({cnn_orig['Model Terbaik']})</b> meraih akurasi tertinggi "
@@ -1311,7 +1400,13 @@ def render_page_benchmark():
         f"<b>Klasik (SVM)</b> paling cepat dilatih (~{fmt_seconds(kl_fastest_s, 0)} detik) dengan akurasi "
         f"<b>{fmt_pct(kl_orig['Accuracy'])}</b> (Original) dan <b>{fmt_pct(kl_rot['Accuracy'])}</b> (Rotate), "
         f"namun turun drastis pada Flip (<b>{fmt_pct(kl_flip['Accuracy'])}</b>) karena orientasi gradien lokal HOG "
-        "tidak invarian terhadap cermin penuh."
+        "tidak invarian terhadap cermin penuh.<br>"
+        f"<b>LoRA</b> (Low-Rank Adaptation, r=8, alpha=16) menempelkan adapter ringan pada bobot yang sudah ada: "
+        f"<b>{lora_orig['Model Terbaik']}</b> menyamai puncak CNN di Original (<b>{fmt_pct(lora_orig['Accuracy'])}</b>), "
+        f"<b>{lora_flip['Model Terbaik']}</b> unggul tipis di Flip (<b>{fmt_pct(lora_flip['Accuracy'])}</b>), "
+        f"dan <b>{lora_rot['Model Terbaik']}</b> di Rotate (<b>{fmt_pct(lora_rot['Accuracy'])}</b>). "
+        "Catatan: angka LoRA berasal dari dokumen eksperimen LoRA dengan basis pembanding TL dokumen "
+        "(lihat halaman Evaluasi Detail › LoRA untuk provenance lengkap)."
         "</div>",
         unsafe_allow_html=True,
     )
@@ -1326,11 +1421,13 @@ def render_page_detail():
         "Shuttlecock QC / Evaluasi Detail",
         "Evaluasi Detail per Pendekatan",
         "Rincian hyperparameter, confusion matrix, metrik per kelas, validasi silang 5-fold, "
-        "proyeksi ruang fitur PCA 2D, dan kurva pelatihan per epoch.",
+        "proyeksi ruang fitur PCA 2D, kurva pelatihan per epoch, dan adapter LoRA (CNN+LoRA serta TL+LoRA).",
     )
     histories = load_json_if_exists(MODEL_DIR / "training_histories.json")
     ds_list = ["Original", "Flip", "Rotate"]
-    tab_k, tab_dl, tab_tl = st.tabs(["Klasik (SVM)", "Deep Learning (CNN)", "Transfer Learning"])
+    tab_k, tab_dl, tab_tl, tab_lora = st.tabs(
+        ["Klasik (SVM)", "Deep Learning (CNN)", "Transfer Learning", "LoRA"]
+    )
 
     # --- TAB 1: KLASIK ---
     with tab_k:
@@ -1499,14 +1596,144 @@ def render_page_detail():
         else:
             st.info("Kurva pelatihan Transfer Learning otomatis tampil setelah `training_histories.json` tersedia.")
 
+    # --- TAB 4: LoRA (CNN + LoRA & TL + LoRA) ---
+    with tab_lora:
+        col_l1, col_l2 = st.columns([1, 2.2])
+        ds_lora = col_l1.selectbox(
+            "Skema Dataset (LoRA)", ds_list, index=safe_index(ds_list, st.session_state["p_det_lora_ds"])
+        )
+        sub_lora = col_l2.radio(
+            "Sub-Pendekatan LoRA",
+            ["CNN + LoRA", "Transfer Learning + LoRA"],
+            horizontal=True,
+        )
+        st.session_state["p_det_lora_ds"] = ds_lora
+        st.caption(
+            f"Konfigurasi adapter LoRA: r={LORA_CONFIG['rank']}, alpha={LORA_CONFIG['alpha']}, "
+            f"optimizer {LORA_CONFIG['optimizer']}, learning rate {LORA_CONFIG['learning_rate']}, "
+            f"batch size {LORA_CONFIG['batch_size']}, weight decay {LORA_CONFIG['weight_decay']}."
+        )
+
+        if sub_lora == "CNN + LoRA":
+            cls_key = "CNN+LoRA"
+            df_l = pd.DataFrame(LORA_CNN_TABLES[ds_lora])
+            st.dataframe(df_l, width="stretch", hide_index=True)
+            fig_lora = px.bar(
+                df_l,
+                x="Konfigurasi",
+                y=["Accuracy", "Precision (macro)", "Recall (macro)", "F1 (macro)"],
+                barmode="group",
+                title=f"CNN + LoRA — Metrik Makro [{ds_lora}]",
+                color_discrete_sequence=["#E4E4E7", "#60A5FA", "#A1A1AA", "#F59E0B"],
+            )
+            fig_lora.update_layout(yaxis_range=[0.55, 0.85])
+            st.plotly_chart(apply_chart_theme(fig_lora, height=340), width="stretch")
+        else:
+            cls_key = "TL+LoRA"
+            df_l = pd.DataFrame(LORA_TL_TABLES[ds_lora])
+            st.dataframe(df_l, width="stretch", hide_index=True)
+            delta_rows = [
+                {
+                    "Arsitektur": arch,
+                    "Akurasi TL Standard Dokumen (%)": round(LORA_TL_STANDARD_ACC[ds_lora][arch] * 100.0, 2),
+                    "Selisih LoRA (poin %)": LORA_TL_DELTA[ds_lora][arch],
+                }
+                for arch in ("ResNet50", "VGG16", "MobileNetV2")
+            ]
+            df_delta = pd.DataFrame(delta_rows)
+            fig_delta = px.bar(
+                df_delta,
+                x="Arsitektur",
+                y="Selisih LoRA (poin %)",
+                color="Arsitektur",
+                text="Selisih LoRA (poin %)",
+                title=f"Delta Akurasi TL + LoRA vs TL Standard Dokumen [{ds_lora}]",
+                color_discrete_sequence=["#A1A1AA", "#60A5FA", "#71717A"],
+            )
+            fig_delta.update_traces(texttemplate="%{text:+.2f}", textposition="outside")
+            fig_delta.add_hline(y=0, line_color="#3F3F46")
+            fig_delta.update_layout(showlegend=False, yaxis_range=[-4, 6])
+            st.plotly_chart(apply_chart_theme(fig_delta, height=330), width="stretch")
+            st.dataframe(df_delta, width="stretch", hide_index=True)
+            st.caption(
+                "Detail metrik lengkap TL + LoRA hanya dilaporkan untuk VGG16. Delta dihitung terhadap "
+                "akurasi TL standard pada dokumen eksperimen LoRA (VGG16 = 73,27% untuk semua dataset), "
+                "bukan terhadap tabel Transfer Learning legacy dashboard."
+            )
+
+        st.caption(
+            "Parameter adapter LoRA per arsitektur TL: "
+            + "; ".join(
+                f"{r['Arsitektur']} — {r['Layer LoRA']} layer, {r['Parameter LoRA']:,} parameter adapter, "
+                f"{r['Parameter Dilatih']:,} dilatih ({r['Persentase dari Total']})".replace(",", ".")
+                for r in LORA_ADAPTER_PARAMS
+            )
+        )
+
+        pc = LORA_PER_CLASS.get(cls_key, {}).get(ds_lora)
+        if pc:
+            render_section_head(f"Metrik per Kelas — {pc['model']} [{ds_lora}]")
+            df_pc = pd.DataFrame(pc["rows"])
+            df_pc_m = df_pc.melt(
+                id_vars="Kelas",
+                value_vars=["Precision", "Recall", "Specificity", "F1-Score"],
+                var_name="Metrik",
+                value_name="Skor",
+            )
+            fig_pc = px.bar(
+                df_pc_m, x="Kelas", y="Skor", color="Metrik", barmode="group",
+                text=df_pc_m["Skor"].map(lambda v: f"{v:.2f}"),
+                title=f"Metrik per Kelas — {pc['model']} [{ds_lora}]",
+                color_discrete_sequence=["#E4E4E7", "#60A5FA", "#71717A", "#F59E0B"],
+            )
+            fig_pc.update_traces(textposition="outside")
+            fig_pc.update_layout(yaxis_range=[0, 1.08])
+            st.plotly_chart(apply_chart_theme(fig_pc, height=370), width="stretch")
+            st.dataframe(df_pc, width="stretch", hide_index=True)
+            st.caption(
+                "Confusion matrix 3x3 lengkap LoRA tidak tersedia di dokumen eksperimen; tabel di atas "
+                "direkonstruksi dari TP/FP/FN/TN per kelas yang dilaporkan."
+            )
+        else:
+            st.info(
+                "Metrik per kelas LoRA untuk kombinasi ini tidak dilaporkan di dokumen eksperimen; "
+                "hanya ringkasan metrik makro pada tabel di atas yang tersedia."
+            )
+
+        st.markdown(
+            '<div class="note-box">'
+            f"<b>Provenance LoRA:</b> {html.escape(LORA_PROVENANCE['sumber'])}.<br>"
+            f"<b>Protokol split:</b> {html.escape(LORA_PROVENANCE['protokol_split'])}<br>"
+            f"<b>Status:</b> {LORA_PROVENANCE['status']} — artefak Live Testing LoRA: "
+            "<code>tl_lora_best.keras</code> dan <code>cnn_lora_best.keras</code> + "
+            "<code>cnn_lora_norm_stats.npz</code> (dilatih lewat notebook "
+            "<code>Model/live_testing/Train_Live_Testing_Models_Colab.ipynb</code>).<br>"
+            f"<b>Catatan:</b> {html.escape(LORA_PROVENANCE['catatan'])}"
+            "</div>",
+            unsafe_allow_html=True,
+        )
+
 
 # ------------------------------------------------------------------------------
 # Halaman 4: Live Testing
 # ------------------------------------------------------------------------------
 
+def _entry_variant_ids(entry):
+    """Kumpulkan variant_id dari preds sebuah entri cache (termasuk pemetaan nama model lama)."""
+    out = set()
+    for p in entry.get("preds", []):
+        vid = p.get("variant_id") or LEGACY_MODEL_TO_VARIANT.get(p.get("model"))
+        if vid:
+            out.add(vid)
+    return out
+
+
 def render_prediction_result_view(entry, img_bgr, preds, img_hash, threshold):
     if not preds:
-        st.error("Model yang dipilih belum tersedia. Pastikan 3 model sudah dimuat di folder saved_models.")
+        st.error(
+            "Model varian yang dipilih belum tersedia di folder saved_models. "
+            "Klik Sinkronkan Model Drive atau jalankan notebook live testing terlebih dahulu."
+        )
         return
 
     st.markdown(
@@ -1525,30 +1752,91 @@ def render_prediction_result_view(entry, img_bgr, preds, img_hash, threshold):
     vis_cols[3].image(prep["canny"], caption="Canny", width="stretch")
 
     xai_cache = st.session_state["xai_cache"]
-    if (img_hash, "cnn") in xai_cache:
-        xai_img, xai_caption = xai_cache[(img_hash, "cnn")]
-    elif (img_hash, "tl") in xai_cache:
-        xai_img, xai_caption = xai_cache[(img_hash, "tl")]
-    else:
+    xai_img, xai_caption = None, None
+    for res in preds:
+        vid = res.get("variant_id")
+        if vid and (img_hash, vid) in xai_cache:
+            xai_img, xai_caption = xai_cache[(img_hash, vid)]
+            break
+    if xai_img is None:
+        for legacy_key in ("cnn", "tl"):
+            if (img_hash, legacy_key) in xai_cache:
+                xai_img, xai_caption = xai_cache[(img_hash, legacy_key)]
+                break
+    if xai_img is None:
         xai_img, xai_caption = prep["hog_vis"], "HOG (SVM)"
     vis_cols[4].image(xai_img, caption=xai_caption, width="stretch")
 
     render_section_head("Hasil Prediksi & Rekomendasi Quality Control")
+
+    # Badge Akurasi Uji Terbaik: bandingkan akurasi benchmark antar varian se-pendekatan.
+    approach_name = None
+    for res in preds:
+        spec = get_live_variant(res.get("variant_id"))
+        if spec:
+            approach_name = spec["approach"]
+            break
+    best_acc_ids = set()
+    if approach_name:
+        approach_variants = LIVE_TEST_CATALOG.get(approach_name, [])
+        if approach_variants:
+            max_acc = max(v["accuracy"] for v in approach_variants)
+            best_acc_ids = {v["variant_id"] for v in approach_variants if v["accuracy"] == max_acc}
+    # Badge Keyakinan Tertinggi: bandingkan confidence citra yang sedang diuji (hanya bila >1 model).
+    max_conf = max(float(p["confidence"]) for p in preds)
+    best_conf_ids = {p.get("variant_id") for p in preds if float(p["confidence"]) == max_conf}
+    show_conf_badge = len(preds) > 1
+
+    if len(preds) > 1:
+        labels = [p["pred_label"] for p in preds]
+        if len(set(labels)) == 1:
+            st.markdown(
+                f'<div class="note-box">Kedua model <b>sepakat</b> memprediksi <b>{html.escape(labels[0])}</b> '
+                f'— model dengan confidence lebih tinggi ditandai badge <b>Keyakinan Tertinggi</b>.</div>',
+                unsafe_allow_html=True,
+            )
+        else:
+            detail = " vs ".join(
+                f"{html.escape(p['model'])} → <b>{html.escape(p['pred_label'])}</b> ({p['confidence'] * 100:.1f}%)"
+                for p in preds
+            )
+            st.markdown(
+                f'<div class="note-box">Kedua model <b>berbeda prediksi</b>: {detail}. '
+                "Periksa kondisi fisik kok secara manual sebelum keputusan QC.</div>",
+                unsafe_allow_html=True,
+            )
+
     actual_label = entry.get("actual")
     res_cols = st.columns(len(preds))
-    for col_r, res in zip(res_cols, preds):
+    for idx_r, (col_r, res) in enumerate(zip(res_cols, preds)):
         with col_r:
             dot_c = "#22C55E" if res["pred_label"] == "Layak" else ("#EAB308" if res["pred_label"] == "Cukup Layak" else "#EF4444")
             match_txt = ""
             if actual_label:
                 tag = "Sesuai Aktual" if res["pred_label"] == actual_label else f"Aktual: {actual_label}"
                 match_txt = f" · {tag}"
+
+            vid = res.get("variant_id")
+            spec = get_live_variant(vid)
+            badges_html = ""
+            badge_items = []
+            if vid and vid in best_acc_ids:
+                badge_items.append(("res-badge-green", "Akurasi Uji Terbaik"))
+            if show_conf_badge and vid and vid in best_conf_ids:
+                badge_items.append(("res-badge-amber", "Keyakinan Tertinggi"))
+            if badge_items:
+                badges_html = '<div class="res-badges">' + "".join(
+                    f'<span class="res-badge {cls}">{txt}</span>' for cls, txt in badge_items
+                ) + "</div>"
+
+            acc_txt = f" · Akurasi benchmark {fmt_pct(spec['accuracy'])}" if spec else ""
             st.markdown(
                 f"""
                 <div class="res-card">
                     <div class="res-model">{html.escape(res['model'])}</div>
+                    {badges_html}
                     <div class="res-label"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{dot_c};margin-right:8px;vertical-align:middle;"></span>{html.escape(res['pred_label'])}</div>
-                    <div class="res-meta">Confidence {res['confidence'] * 100:.2f}%{html.escape(match_txt)}</div>
+                    <div class="res-meta">Confidence {res['confidence'] * 100:.2f}%{acc_txt}{html.escape(match_txt)}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -1569,7 +1857,11 @@ def render_prediction_result_view(entry, img_bgr, preds, img_hash, threshold):
             )
             fig_p.update_traces(textposition="outside")
             fig_p.update_layout(xaxis_range=[0, 122], showlegend=False, title="", margin={"l": 12, "r": 32, "t": 10, "b": 22})
-            st.plotly_chart(apply_chart_theme(fig_p, height=195), width="stretch")
+            st.plotly_chart(
+                apply_chart_theme(fig_p, height=195),
+                width="stretch",
+                key=f"prob_chart_{img_hash}_{vid or idx_r}",
+            )
 
             qc = get_qc_recommendation(res["pred_label"], res["confidence"], threshold=threshold)
             if qc["level"] == "success":
@@ -1600,12 +1892,19 @@ def render_page_live_testing():
         "Seluruh foto dan hasil prediksi otomatis masuk ke disk cache.",
     )
     models_bundle = get_cached_models(str(MODEL_DIR))
+    variant_status = scan_model_variants(str(MODEL_DIR))
 
-    s1, s2, s3, s4 = st.columns([1, 1, 1, 1.2])
-    render_stat_card(s1, "Klasik (SVM)", "Aktif" if models_bundle["svm"] is not None else "Belum ada", "Canny + OvR", "green" if models_bundle["svm"] else "amber")
-    render_stat_card(s2, "Deep Learning", "Aktif" if models_bundle["cnn"] is not None else "Belum ada", "Custom CNN Config 4", "green" if models_bundle["cnn"] else "amber")
-    render_stat_card(s3, "Transfer Learning", "Aktif" if models_bundle["tl"] is not None else "Belum ada", "ResNet50 Dual-Pooling", "green" if models_bundle["tl"] else "amber")
-    with s4:
+    s_cols = st.columns([1, 1, 1, 1, 1.15])
+    for s_col, app_name in zip(s_cols[:4], LIVE_APPROACHES):
+        variants = LIVE_TEST_CATALOG[app_name]
+        n_ok = sum(1 for v in variants if variant_status.get(v["variant_id"]))
+        val_txt = f"{n_ok}/2 Aktif" if n_ok > 0 else "Belum ada"
+        render_stat_card(
+            s_col, app_name, val_txt,
+            " vs ".join(v["label"] for v in variants),
+            "green" if n_ok == len(variants) else ("amber" if n_ok > 0 else "amber"),
+        )
+    with s_cols[4]:
         st.write("")
         st.write("")
         if st.button("Sinkronkan Model Drive", width="stretch"):
@@ -1620,16 +1919,48 @@ def render_page_live_testing():
                 st.warning("Belum ada file model di folder Drive target.")
 
     st.write("")
-    ctrl1, ctrl2 = st.columns([2, 1])
-    model_choice = ctrl1.selectbox(
-        "Model Prediksi",
-        LIVE_MODEL_OPTIONS,
-        index=safe_index(LIVE_MODEL_OPTIONS, st.session_state["p_live_model"]),
+    ctrl1, ctrl2, ctrl3 = st.columns([1.15, 1.35, 1.1])
+    approach = ctrl1.selectbox(
+        "Pendekatan",
+        LIVE_APPROACHES,
+        index=safe_index(LIVE_APPROACHES, st.session_state["p_live_approach"]),
     )
-    threshold_pct = ctrl2.slider("Ambang Keyakinan QC (%)", 40, 95, int(st.session_state["p_live_threshold"]), 5)
-    st.session_state["p_live_model"] = model_choice
+    compare_mode = ctrl2.radio(
+        "Mode Uji",
+        LIVE_COMPARE_MODES,
+        index=safe_index(LIVE_COMPARE_MODES, st.session_state["p_live_compare"]),
+        horizontal=True,
+        label_visibility="collapsed",
+    )
+    threshold_pct = ctrl3.slider(
+        "Ambang Keyakinan QC (%)", 40, 95, int(st.session_state["p_live_threshold"]), 5
+    )
+    st.session_state["p_live_approach"] = approach
+    st.session_state["p_live_compare"] = compare_mode
     st.session_state["p_live_threshold"] = threshold_pct
     threshold = threshold_pct / 100.0
+
+    if compare_mode == "Satu Model":
+        _approach_ids = [v["variant_id"] for v in LIVE_TEST_CATALOG.get(approach, [])]
+        _cur_single = st.session_state["p_live_single"]
+        if _cur_single not in _approach_ids:
+            _cur_single = _approach_ids[0]
+            st.session_state["p_live_single"] = _cur_single
+        _single_opts = [LIVE_ID_TO_LABEL[v] for v in _approach_ids]
+        picked_single = st.selectbox(
+            "Model dalam Pendekatan",
+            _single_opts,
+            index=_single_opts.index(LIVE_ID_TO_LABEL[_cur_single]),
+            key=f"live_single_pick_{approach}",
+        )
+        st.session_state["p_live_single"] = LIVE_LABEL_TO_ID[picked_single]
+        variant_ids = resolve_variant_ids(approach, compare_mode, st.session_state["p_live_single"])
+    else:
+        variant_ids = resolve_variant_ids(approach, compare_mode, None)
+        _pair_labels = [LIVE_ID_TO_LABEL[vid] for vid in variant_ids]
+        st.caption(
+            "Membandingkan 2 model secara bersamaan: **" + "** vs **".join(_pair_labels) + "**"
+        )
 
     live_mode = st.radio(
         "Mode Input",
@@ -1655,7 +1986,7 @@ def render_page_live_testing():
                     st.error("Gagal membaca file citra. Pastikan file tidak rusak.")
                 else:
                     entry_new, _, _ = execute_and_cache_live_test(
-                        img_bgr_new, up.name, "Upload Tunggal", models_bundle, model_choice
+                        img_bgr_new, up.name, "Upload Tunggal", models_bundle, variant_ids
                     )
                     st.session_state["p_last_single_sig"] = sig
                     if entry_new is not None:
@@ -1668,12 +1999,10 @@ def render_page_live_testing():
         if cached_entry is not None:
             img_bgr = read_bgr(cached_entry["img_path"])
             if img_bgr is not None:
-                preds, img_hash = run_predictions_cached(img_bgr, models_bundle, model_choice)
+                preds, img_hash = run_predictions_cached(img_bgr, models_bundle, variant_ids)
                 if preds:
-                    existing_models = {p["model"] for p in cached_entry.get("preds", [])}
-                    new_models = {p["model"] for p in preds}
-                    entry = cached_entry
-                    if not new_models.issubset(existing_models):
+                    existing_ids = _entry_variant_ids(cached_entry)
+                    if not set(variant_ids).issubset(existing_ids):
                         entry, updated_hist = save_live_cache_entry(
                             MODEL_DIR,
                             img_bgr,
@@ -1684,13 +2013,18 @@ def render_page_live_testing():
                             existing_id=cached_entry["id"],
                         )
                         st.session_state["live_history"] = updated_hist
+                    else:
+                        entry = cached_entry
                     render_prediction_result_view(entry, img_bgr, preds, img_hash, threshold)
                 else:
-                    st.warning("Model belum tersedia. Pastikan artefak model di saved_models sudah lengkap.")
+                    st.warning(
+                        "Model varian yang dipilih belum tersedia. Pastikan artefak model di "
+                        "saved_models sudah lengkap atau klik Sinkronkan Model Drive."
+                    )
         else:
             st.markdown(
-                '<div class="note-box">Upload 1 foto shuttlecock di atas untuk langsung melihat prediksi, '
-                "preprocessing, area fokus model, dan rekomendasi quality control.</div>",
+                '<div class="note-box">Upload 1 foto shuttlecock di atas untuk langsung melihat prediksi '
+                "kedua model pembanding, preprocessing, area fokus model, dan rekomendasi quality control.</div>",
                 unsafe_allow_html=True,
             )
 
@@ -1702,12 +2036,13 @@ def render_page_live_testing():
             accept_multiple_files=True,
             key="live_batch_uploader",
         )
-        batch_model = st.selectbox(
+        batch_model_lbl = st.selectbox(
             "Model untuk Uji Batch",
-            SINGLE_MODEL_OPTIONS,
-            index=safe_index(SINGLE_MODEL_OPTIONS, st.session_state["p_batch_model"]),
+            LIVE_VARIANT_OPTIONS,
+            index=safe_index(LIVE_VARIANT_OPTIONS, LIVE_ID_TO_LABEL.get(st.session_state["p_batch_variant"], LIVE_VARIANT_OPTIONS[0])),
         )
-        st.session_state["p_batch_model"] = batch_model
+        batch_variant_id = LIVE_LABEL_TO_ID[batch_model_lbl]
+        st.session_state["p_batch_variant"] = batch_variant_id
 
         if ups and st.button("Jalankan Prediksi Batch", type="primary"):
             rows_b = []
@@ -1715,10 +2050,10 @@ def render_page_live_testing():
             for i, f_obj in enumerate(ups):
                 img_b = read_bgr(f_obj.getvalue())
                 if img_b is None:
-                    rows_b.append({"File": f_obj.name, "Model": batch_model, "Prediksi": "Gagal Baca", "Keyakinan (%)": 0.0, "Status QC": "Error"})
+                    rows_b.append({"File": f_obj.name, "Model": batch_model_lbl, "Prediksi": "Gagal Baca", "Keyakinan (%)": 0.0, "Status QC": "Error"})
                 else:
                     entry, out_list, _ = execute_and_cache_live_test(
-                        img_b, f_obj.name, "Upload Batch", models_bundle, batch_model
+                        img_b, f_obj.name, "Upload Batch", models_bundle, [batch_variant_id]
                     )
                     if out_list:
                         r0 = out_list[0]
@@ -1768,7 +2103,7 @@ def render_page_live_testing():
                 if img_cam is not None:
                     ts_name = f"kamera_{datetime.now().strftime('%H%M%S')}.jpg"
                     entry_cam, _, _ = execute_and_cache_live_test(
-                        img_cam, ts_name, "Kamera", models_bundle, model_choice
+                        img_cam, ts_name, "Kamera", models_bundle, variant_ids
                     )
                     st.session_state["p_last_cam_sig"] = cam_sig
                     if entry_cam is not None:
@@ -1778,7 +2113,7 @@ def render_page_live_testing():
             if cached_cam is not None:
                 img_c = read_bgr(cached_cam["img_path"])
                 if img_c is not None:
-                    preds_c, hash_c = run_predictions_cached(img_c, models_bundle, model_choice)
+                    preds_c, hash_c = run_predictions_cached(img_c, models_bundle, variant_ids)
                     if preds_c:
                         render_prediction_result_view(cached_cam, img_c, preds_c, hash_c, threshold)
         else:
@@ -1807,7 +2142,7 @@ def render_page_live_testing():
             if img_t is not None:
                 if run_sample_btn:
                     entry, preds, img_hash = execute_and_cache_live_test(
-                        img_t, row_t["filename"], "Sampel Data Uji", models_bundle, model_choice, actual_label=row_t["target"]
+                        img_t, row_t["filename"], "Sampel Data Uji", models_bundle, variant_ids, actual_label=row_t["target"]
                     )
                     if entry is not None:
                         st.session_state["pending_toast"] = f"Sampel {row_t['filename']} tersimpan ke cache."
@@ -1816,7 +2151,7 @@ def render_page_live_testing():
                     img_h_preview = compute_image_hash(img_t)
                     existing_same = next((it for it in st.session_state["live_history"] if it["id"] == img_h_preview), None)
                     if existing_same is not None:
-                        preds, img_hash = run_predictions_cached(img_t, models_bundle, model_choice)
+                        preds, img_hash = run_predictions_cached(img_t, models_bundle, variant_ids)
                         render_prediction_result_view(existing_same, img_t, preds, img_hash, threshold)
                     else:
                         col_pv1, col_pv2 = st.columns([1, 2])
@@ -1952,7 +2287,7 @@ def render_page_review_audit():
                 raw_up = read_bgr(up_rev.getvalue())
                 if raw_up is not None:
                     entry_u, _, _ = execute_and_cache_live_test(
-                        raw_up, up_rev.name, "Upload Ulasan", models_bundle, st.session_state["p_rev_model"]
+                        raw_up, up_rev.name, "Upload Ulasan", models_bundle, [st.session_state["p_rev_variant"]]
                     )
                     st.session_state["p_last_rev_up_sig"] = rev_sig
                     if entry_u is not None:
@@ -1972,23 +2307,24 @@ def render_page_review_audit():
     if img_bgr is not None:
         model_rev = st.selectbox(
             "Model yang Diulas",
-            SINGLE_MODEL_OPTIONS,
-            index=safe_index(SINGLE_MODEL_OPTIONS, st.session_state["p_rev_model"]),
+            LIVE_VARIANT_OPTIONS,
+            index=safe_index(
+                LIVE_VARIANT_OPTIONS,
+                LIVE_ID_TO_LABEL.get(st.session_state["p_rev_variant"], LIVE_VARIANT_OPTIONS[0]),
+            ),
         )
-        st.session_state["p_rev_model"] = model_rev
+        rev_variant_id = LIVE_LABEL_TO_ID[model_rev]
+        st.session_state["p_rev_variant"] = rev_variant_id
 
         active_pred = None
         if precomputed_preds:
             for pp in precomputed_preds:
-                if (
-                    ("CNN" in model_rev and "CNN" in pp["model"])
-                    or ("ResNet50" in model_rev and "ResNet50" in pp["model"])
-                    or ("SVM" in model_rev and "SVM" in pp["model"])
-                ):
+                pp_vid = pp.get("variant_id") or LEGACY_MODEL_TO_VARIANT.get(pp.get("model"))
+                if pp_vid == rev_variant_id:
                     active_pred = pp
                     break
         if active_pred is None:
-            preds_now, _ = run_predictions_cached(img_bgr, models_bundle, model_rev)
+            preds_now, _ = run_predictions_cached(img_bgr, models_bundle, [rev_variant_id])
             active_pred = preds_now[0] if preds_now else None
 
         col_img, col_form = st.columns([1, 1.35])
@@ -2144,7 +2480,7 @@ def render_page_error_business():
         "dan rekomendasi implementasi quality control.",
     )
 
-    app_opts = ["Deep Learning (CNN)", "Transfer Learning", "Klasik (SVM)"]
+    app_opts = list(APPROACH_ORDER)
     ds_opts = ["Original", "Flip", "Rotate"]
 
     c_sel1, c_sel2 = st.columns(2)
@@ -2152,6 +2488,44 @@ def render_page_error_business():
     ds_err = c_sel2.selectbox("Skema Dataset", ds_opts, index=safe_index(ds_opts, st.session_state["p_err_ds"]))
     st.session_state["p_err_app"] = app_err
     st.session_state["p_err_ds"] = ds_err
+
+    if app_err == "LoRA":
+        pc_info = None
+        for sub in ("TL+LoRA", "CNN+LoRA"):
+            pc_info = LORA_PER_CLASS.get(sub, {}).get(ds_err)
+            if pc_info:
+                pc_info = (sub, pc_info)
+                break
+        if pc_info is None:
+            st.info(
+                "Analisis kesalahan & Confusion Matrix 3x3 pendekatan LoRA tidak tersedia di dokumen "
+                "eksperimen untuk skema ini. Pilih pendekatan lain atau lihat metrik per kelas LoRA "
+                "di halaman Evaluasi Detail › LoRA."
+            )
+            return
+        sub_name, info = pc_info
+        df_pc_err = pd.DataFrame(info["rows"])
+        df_pc_err["Pasangan Kesalahan"] = df_pc_err.apply(
+            lambda r: "Salah klasifikasi (FN/FP per kelas)", axis=1
+        )
+        st.markdown(
+            f'<div class="note-box"><b>LoRA ({sub_name} — {info["model"]} [{ds_err}])</b>: '
+            "Confusion matrix lengkap tidak dilaporkan di dokumen eksperimen; tabel di bawah memuat "
+            "TP/FP/FN/TN per kelas sebagai dasar analisis kesalahan.</div>",
+            unsafe_allow_html=True,
+        )
+        st.dataframe(df_pc_err, width="stretch", hide_index=True)
+        fig_lora_err = px.bar(
+            df_pc_err.melt(id_vars="Kelas", value_vars=["TP", "FP", "FN", "TN"], var_name="Komponen", value_name="Jumlah"),
+            x="Kelas", y="Jumlah", color="Komponen", barmode="group", text="Jumlah",
+            title=f"Komponen Confusion Matrix per Kelas — {info['model']} [{ds_err}]",
+            color_discrete_sequence=["#22C55E", "#EF4444", "#EAB308", "#A1A1AA"],
+        )
+        fig_lora_err.update_traces(textposition="outside")
+        st.plotly_chart(apply_chart_theme(fig_lora_err, height=340), width="stretch")
+        render_section_head("Simulasi Ambang Keyakinan (Otomatisasi vs Cek Manual)")
+        st.caption("Simulasi ambang keyakinan hanya tersedia untuk 3 model legacy (test_predictions_cache.json).")
+        return
 
     cm_info = CONFUSION_MATRICES[app_err][ds_err]
     err_df = compute_error_pairs(cm_info["matrix"])
@@ -2249,7 +2623,7 @@ def main():
         """
         <div class="sb-brand">
             <div class="sb-title">Shuttlecock QC</div>
-            <div class="sb-meta">ML 7D · 501 citra · 3 pendekatan</div>
+            <div class="sb-meta">ML 7D · 501 citra · 4 pendekatan</div>
         </div>
         <div class="sb-section-label">Menu</div>
         """,
@@ -2266,19 +2640,20 @@ def main():
     dfs_side = get_cached_dataset(str(DATA_DIR))
     mods_side = get_cached_models(str(MODEL_DIR))
     n_orig = len(dfs_side.get("Original", pd.DataFrame()))
-    n_models = sum(1 for k in ("svm", "cnn", "tl") if mods_side.get(k) is not None)
+    n_models = len(mods_side.get("variants", {}))
+    n_variants = len(LIVE_TEST_VARIANTS)
     n_cache = len(st.session_state.get("live_history", []))
     n_reviews = len(load_review_log())
 
     d_dot = "green" if n_orig >= 501 else "amber"
-    m_dot = "green" if n_models == 3 else "amber"
+    m_dot = "green" if n_models == n_variants else "amber"
 
     st.sidebar.markdown(
         f"""
         <div class="sb-footer">
             <div class="sb-section-label">Status</div>
             <div class="sb-stat"><span><span class="dot dot-{d_dot}"></span>Dataset</span><span class="sb-stat-val">{n_orig}</span></div>
-            <div class="sb-stat"><span><span class="dot dot-{m_dot}"></span>Model</span><span class="sb-stat-val">{n_models}/3</span></div>
+            <div class="sb-stat"><span><span class="dot dot-{m_dot}"></span>Model</span><span class="sb-stat-val">{n_models}/{n_variants}</span></div>
             <div class="sb-stat"><span><span class="dot dot-zinc"></span>Cache Uji</span><span class="sb-stat-val">{n_cache}</span></div>
             <div class="sb-stat"><span><span class="dot dot-zinc"></span>Ulasan</span><span class="sb-stat-val">{n_reviews}</span></div>
         </div>

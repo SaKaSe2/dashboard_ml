@@ -152,6 +152,117 @@ def main():
         bool(md.METRICS_PROVENANCE.get("status")),
         "METRICS_PROVENANCE['status'] kosong",
     )
+    check(
+        "Provenans LoRA tersedia",
+        bool(md.LORA_PROVENANCE.get("status")),
+        "LORA_PROVENANCE['status'] kosong",
+    )
+
+    # --- 6. Konsistensi data LoRA (CNN+LoRA, TL+LoRA, per-class, dan benchmark) ---
+    for ds in ("Original", "Flip", "Rotate"):
+        lora_row = benchmark.get(("LoRA", ds))
+        check(f"Benchmark LoRA/{ds} ada", lora_row is not None, "baris benchmark LoRA tidak ditemukan")
+        cnn_rows = md.LORA_CNN_TABLES.get(ds) or []
+        tl_rows = md.LORA_TL_TABLES.get(ds) or []
+        check(f"LORA_CNN_TABLES/{ds} ada", len(cnn_rows) > 0, "entri CNN+LoRA kosong")
+        check(f"LORA_TL_TABLES/{ds} ada", len(tl_rows) > 0, "entri TL+LoRA kosong")
+        if lora_row and cnn_rows and tl_rows:
+            best_cnn = max(r["Accuracy"] for r in cnn_rows)
+            best_tl = max(r["Accuracy"] for r in tl_rows)
+            best_acc = max(best_cnn, best_tl)
+            check(
+                f"Benchmark LoRA/{ds} cocok terbaik CNN/TL+LoRA",
+                abs(best_acc - lora_row["Accuracy"]) <= TOL,
+                f"max({best_cnn}, {best_tl}) != {lora_row['Accuracy']}",
+            )
+
+    for sub_name, per_ds in md.LORA_PER_CLASS.items():
+        for ds, info in per_ds.items():
+            rows = info.get("rows", [])
+            check(f"LORA_PER_CLASS {sub_name}/{ds} 3 kelas", len(rows) == 3, f"len={len(rows)}")
+            tot_tp = sum(r["TP"] for r in rows)
+            tot_sup = sum(r["Support"] for r in rows)
+            check(
+                f"LORA_PER_CLASS {sub_name}/{ds} total support",
+                tot_sup == md.EDA_SUMMARY["test_count"],
+                f"support {tot_sup} != {md.EDA_SUMMARY['test_count']}",
+            )
+            acc_calc = tot_tp / tot_sup if tot_sup else 0.0
+            check(
+                f"LORA_PER_CLASS {sub_name}/{ds} akurasi",
+                abs(acc_calc - info["accuracy"]) <= TOL,
+                f"{acc_calc:.4f} != {info['accuracy']:.4f}",
+            )
+
+    # --- 7. Katalog Live Testing (4 pendekatan x 2 varian = 8 varian) ---
+    check(
+        "LIVE_TEST_CATALOG 4 pendekatan",
+        list(md.LIVE_TEST_CATALOG.keys()) == md.APPROACH_ORDER,
+        f"keys={list(md.LIVE_TEST_CATALOG.keys())}",
+    )
+    seen_ids = set()
+    for app_name, items in md.LIVE_TEST_CATALOG.items():
+        check(f"Live Testing {app_name} berjumlah 2", len(items) == 2, f"len={len(items)}")
+        for item in items:
+            vid = item["variant_id"]
+            check(f"Live Testing {vid} unik", vid not in seen_ids, "variant_id duplikat")
+            seen_ids.add(vid)
+            check(
+                f"Artefak {item['artifact']} terdaftar di MODEL_ARTIFACT_FILES",
+                item["artifact"] in md.MODEL_ARTIFACT_FILES,
+                "belum masuk MODEL_ARTIFACT_FILES",
+            )
+            if item.get("norm_stats"):
+                check(
+                    f"Norm stats {item['norm_stats']} terdaftar di MODEL_ARTIFACT_FILES",
+                    item["norm_stats"] in md.MODEL_ARTIFACT_FILES,
+                    "belum masuk MODEL_ARTIFACT_FILES",
+                )
+
+    # --- 8. Konsistensi arsip Dashboard/Model/ terhadap metrics_data.py ---
+    import csv
+
+    model_root = DASHBOARD_DIR / "Model"
+    csv_checks = [
+        (model_root / "klasik" / "eksperimen", md.KLASIK_TABLES),
+        (model_root / "deep_learning" / "eksperimen", md.DL_TABLES),
+        (model_root / "transfer_learning" / "eksperimen", md.TL_TABLES),
+    ]
+    for base_dir, tables in csv_checks:
+        for ds, expected_rows in tables.items():
+            csv_path = base_dir / ds.lower() / "metrik.csv"
+            check(f"Arsip CSV {csv_path.relative_to(DASHBOARD_DIR)} ada", csv_path.exists(), "file tidak ditemukan")
+            if csv_path.exists():
+                with csv_path.open("r", encoding="utf-8", newline="") as f:
+                    parsed = list(csv.DictReader(f))
+                check(
+                    f"Arsip CSV {csv_path.relative_to(DASHBOARD_DIR)} jumlah baris",
+                    len(parsed) == len(expected_rows),
+                    f"{len(parsed)} != {len(expected_rows)}",
+                )
+                for idx_r, (r_csv, r_exp) in enumerate(zip(parsed, expected_rows)):
+                    acc_csv = float(r_csv["Accuracy"])
+                    check(
+                        f"Arsip CSV {csv_path.relative_to(DASHBOARD_DIR)} baris {idx_r+1} Accuracy",
+                        abs(acc_csv - r_exp["Accuracy"]) <= TOL,
+                        f"{acc_csv} != {r_exp['Accuracy']}",
+                    )
+
+    for sub_dir, lora_tbl in [("cnn_lora", md.LORA_CNN_TABLES), ("tl_lora", md.LORA_TL_TABLES)]:
+        for ds, exp_rows in lora_tbl.items():
+            csv_path = model_root / "lora" / "eksperimen" / sub_dir / ds.lower() / "metrik.csv"
+            check(f"Arsip CSV {csv_path.relative_to(DASHBOARD_DIR)} ada", csv_path.exists(), "file tidak ditemukan")
+            if csv_path.exists():
+                with csv_path.open("r", encoding="utf-8", newline="") as f:
+                    parsed = list(csv.DictReader(f))
+                check(f"Arsip CSV {sub_dir}/{ds} jumlah baris", len(parsed) == len(exp_rows), f"{len(parsed)} != {len(exp_rows)}")
+                for idx_r, (r_csv, r_exp) in enumerate(zip(parsed, exp_rows)):
+                    acc_csv = float(r_csv["Accuracy"])
+                    check(
+                        f"Arsip CSV {sub_dir}/{ds} baris {idx_r+1} Accuracy",
+                        abs(acc_csv - r_exp["Accuracy"]) <= TOL,
+                        f"{acc_csv} != {r_exp['Accuracy']}",
+                    )
 
     print(f"\n{checks} pemeriksaan dijalankan, {len(failures)} gagal.")
     if failures:

@@ -1,9 +1,10 @@
 """Data metrik evaluasi dan konstanta proyek klasifikasi kelayakan shuttlecock.
 
 Seluruh angka evaluasi bersumber langsung dari output eksekusi notebook
-Klasik (SVM), Deep Learning (Custom CNN), dan Transfer Learning (ResNet50, VGG16, MobileNetV2).
+Klasik (SVM), Deep Learning (Custom CNN), Transfer Learning (ResNet50, VGG16, MobileNetV2),
+dan eksperimen LoRA (CNN + LoRA serta TL + LoRA).
 
-Lihat METRICS_PROVENANCE untuk asal angka dan status protokol evaluasinya.
+Lihat METRICS_PROVENANCE dan LORA_PROVENANCE untuk asal angka serta status protokol evaluasinya.
 Jalankan `python tools/check_metrics.py` untuk memverifikasi konsistensi internal modul ini.
 """
 
@@ -45,15 +46,33 @@ DRIVE_MODEL_FOLDER_URL = (
 )
 DRIVE_MODEL_FOLDER_ID = "1Wyah2ugGKDyeGPM21rt1wQKdQctmua5Y"
 
-# Daftar file artefak model yang disinkronkan ke folder Drive
+# Daftar file artefak model yang disinkronkan ke folder Drive.
+# 7 file pertama adalah artefak legacy (3 pendekatan); 5 artefak berikutnya adalah
+# varian pembanding Live Testing (diunggah oleh notebook Model/live_testing) dan
+# live_models_meta.json berisi ringkasan hasil pelatihannya.
 MODEL_ARTIFACT_FILES = [
     "svm_best.joblib",
+    "svm_alt.joblib",
     "cnn_best.keras",
     "cnn_norm_stats.npz",
+    "cnn_alt.keras",
+    "cnn_alt_norm_stats.npz",
     "tl_best.keras",
+    "tl_alt.keras",
+    "tl_lora_best.keras",
+    "cnn_lora_best.keras",
+    "cnn_lora_norm_stats.npz",
+    "live_models_meta.json",
     "training_histories.json",
     "pca_2d_coords.npz",
     "test_predictions_cache.json",
+]
+
+APPROACH_ORDER = [
+    "Klasik (SVM)",
+    "Deep Learning (CNN)",
+    "Transfer Learning",
+    "LoRA",
 ]
 
 # Provenans angka: mencatat asal dan protokol evaluasi agar angka tidak "diam-diam" usang.
@@ -177,6 +196,206 @@ TL_TABLES = {
     ],
 }
 
+# ------------------------------------------------------------------------------
+# Pendekatan IV: LoRA — Low-Rank Adaptation (sumber: 255,259,265_Machine Learning 7D (2).docx)
+# ------------------------------------------------------------------------------
+
+# Konfigurasi adapter LoRA yang dipakai pada seluruh eksperimen CNN+LoRA dan TL+LoRA.
+LORA_CONFIG = {
+    "rank": 8,
+    "alpha": 16,
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "batch_size": 16,
+    "weight_decay": 0.001,
+}
+
+# CNN + LoRA: adapter dipasang pada model CNN terbaik tiap skema dataset.
+# Satu baris per dataset (model terbaik yang diuji dengan LoRA).
+LORA_CNN_TABLES = {
+    "Original": [
+        {
+            "Konfigurasi": "Config 5 + LoRA (r=8, alpha=16)",
+            "Basis": "CNN Config 5 (SGD Nesterov - BS 16)",
+            "Optimizer": "AdamW (LoRA)",
+            "Learning Rate": 0.001,
+            "Batch Size": 16,
+            "Best Epoch": 1,
+            "Train Acc": 0.8975,
+            "Accuracy": 0.6931,
+            "Precision (macro)": 0.6941,
+            "Recall (macro)": 0.6922,
+            "F1 (macro)": 0.6923,
+            "Parameter Dilatih": 75873,
+            "Persentase Parameter": "6,23%",
+            "Waktu (s)": 80.75,
+        },
+    ],
+    "Flip": [
+        {
+            "Konfigurasi": "Config 3 + LoRA (r=8, alpha=16)",
+            "Basis": "CNN Config 3 (AdamW - Regularized)",
+            "Optimizer": "AdamW (LoRA)",
+            "Learning Rate": 0.001,
+            "Batch Size": 16,
+            "Best Epoch": 10,
+            "Train Acc": 0.9950,
+            "Accuracy": 0.7228,
+            "Precision (macro)": 0.7225,
+            "Recall (macro)": 0.7225,
+            "F1 (macro)": 0.7224,
+            "Parameter Dilatih": 75873,
+            "Persentase Parameter": "6,23%",
+            "Waktu (s)": 122.14,
+        },
+    ],
+    "Rotate": [
+        {
+            "Konfigurasi": "Config 5 + LoRA (r=8, alpha=16)",
+            "Basis": "CNN Config 5 (SGD Nesterov - BS 16)",
+            "Optimizer": "AdamW (LoRA)",
+            "Learning Rate": 0.001,
+            "Batch Size": 16,
+            "Best Epoch": 1,
+            "Train Acc": 0.9050,
+            "Accuracy": 0.6832,
+            "Precision (macro)": 0.6820,
+            "Recall (macro)": 0.6827,
+            "F1 (macro)": 0.6822,
+            "Parameter Dilatih": 75873,
+            "Persentase Parameter": "6,23%",
+            "Waktu (s)": 77.95,
+        },
+    ],
+}
+
+# TL + LoRA: detail terukur hanya untuk VGG16 (satu-satunya arsitektur yang tabel
+# metrik lengkapnya dilaporkan). Arsitektur lain tersedia pada LORA_TL_DELTA.
+LORA_TL_TABLES = {
+    "Original": [
+        {
+            "Arsitektur": "VGG16",
+            "Layer LoRA": 3,
+            "Parameter LoRA": 122880,
+            "Parameter Dilatih": 256515,
+            "Persentase dari Total": "1,71%",
+            "Optimizer": "AdamW (LoRA)",
+            "Best Epoch": 26,
+            "Train Acc": 0.9850,
+            "Accuracy": 0.7624,
+            "Precision (macro)": 0.7627,
+            "Recall (macro)": 0.7623,
+            "F1 (macro)": 0.7581,
+            "Waktu (s)": 4429.40,
+        },
+    ],
+    "Flip": [
+        {
+            "Arsitektur": "VGG16",
+            "Layer LoRA": 3,
+            "Parameter LoRA": 122880,
+            "Parameter Dilatih": 256515,
+            "Persentase dari Total": "1,71%",
+            "Optimizer": "AdamW (LoRA)",
+            "Best Epoch": 12,
+            "Train Acc": 0.8600,
+            "Accuracy": 0.7129,
+            "Precision (macro)": 0.7216,
+            "Recall (macro)": 0.7115,
+            "F1 (macro)": 0.7120,
+            "Waktu (s)": 2815.25,
+        },
+    ],
+    "Rotate": [
+        {
+            "Arsitektur": "VGG16",
+            "Layer LoRA": 3,
+            "Parameter LoRA": 122880,
+            "Parameter Dilatih": 256515,
+            "Persentase dari Total": "1,71%",
+            "Optimizer": "AdamW (LoRA)",
+            "Best Epoch": 20,
+            "Train Acc": 0.9625,
+            "Accuracy": 0.7426,
+            "Precision (macro)": 0.7524,
+            "Recall (macro)": 0.7424,
+            "F1 (macro)": 0.7371,
+            "Waktu (s)": 3846.40,
+        },
+    ],
+}
+
+# Parameter adapter LoRA per arsitektur Transfer Learning (tabel parameter dokumen eksperimen).
+LORA_ADAPTER_PARAMS = [
+    {"Arsitektur": "ResNet50", "Layer LoRA": 10, "Parameter LoRA": 262144, "Parameter Dilatih": 795139, "Persentase dari Total": "3,26%"},
+    {"Arsitektur": "VGG16", "Layer LoRA": 3, "Parameter LoRA": 122880, "Parameter Dilatih": 256515, "Persentase dari Total": "1,71%"},
+    {"Arsitektur": "MobileNetV2", "Layer LoRA": 3, "Parameter LoRA": 32000, "Parameter Dilatih": 365315, "Persentase dari Total": "13,93%"},
+]
+
+# Akurasi TL standard pada dokumen eksperimen (basis pembanding delta LoRA).
+# Catatan: angka ini berasal dari run TL dokumen (2), BUKAN tabel TL legacy dashboard.
+LORA_TL_STANDARD_ACC = {
+    "Original": {"ResNet50": 0.7327, "VGG16": 0.7327, "MobileNetV2": 0.6931},
+    "Flip": {"ResNet50": 0.7129, "VGG16": 0.7327, "MobileNetV2": 0.6832},
+    "Rotate": {"ResNet50": 0.7030, "VGG16": 0.7327, "MobileNetV2": 0.6733},
+}
+
+# Selisih akurasi TL + LoRA terhadap TL standard (poin persen) per arsitektur & dataset.
+LORA_TL_DELTA = {
+    "Original": {"ResNet50": 0.00, "VGG16": 2.97, "MobileNetV2": 3.96},
+    "Flip": {"ResNet50": 0.99, "VGG16": -1.98, "MobileNetV2": 2.97},
+    "Rotate": {"ResNet50": -1.98, "VGG16": 0.99, "MobileNetV2": 2.97},
+}
+
+# Metrik per kelas LoRA yang tersedia di dokumen eksperimen (TP/FP/FN/TN, Support).
+LORA_PER_CLASS = {
+    "CNN+LoRA": {
+        "Original": {
+            "model": "CNN Config 5 + LoRA",
+            "accuracy": 0.6931,
+            "rows": [
+                {"Kelas": "Cukup Layak", "TP": 20, "FP": 10, "FN": 13, "TN": 58, "Precision": 0.6667, "Recall": 0.6061, "Specificity": 0.8529, "F1-Score": 0.6349, "Support": 33},
+                {"Kelas": "Layak", "TP": 27, "FP": 7, "FN": 7, "TN": 60, "Precision": 0.7941, "Recall": 0.7941, "Specificity": 0.8955, "F1-Score": 0.7941, "Support": 34},
+                {"Kelas": "Tidak Layak", "TP": 23, "FP": 14, "FN": 11, "TN": 53, "Precision": 0.6216, "Recall": 0.6765, "Specificity": 0.7910, "F1-Score": 0.6479, "Support": 34},
+            ],
+            "macro": {"Precision": 0.6941, "Recall": 0.6922, "Specificity": 0.8465, "F1-Score": 0.6923},
+        },
+        "Flip": {
+            "model": "CNN Config 3 + LoRA",
+            "accuracy": 0.7228,
+            "rows": [
+                {"Kelas": "Cukup Layak", "TP": 23, "FP": 9, "FN": 10, "TN": 59, "Precision": 0.7188, "Recall": 0.6970, "Specificity": 0.8676, "F1-Score": 0.7077, "Support": 33},
+                {"Kelas": "Layak", "TP": 26, "FP": 9, "FN": 8, "TN": 58, "Precision": 0.7429, "Recall": 0.7647, "Specificity": 0.8657, "F1-Score": 0.7536, "Support": 34},
+                {"Kelas": "Tidak Layak", "TP": 24, "FP": 10, "FN": 10, "TN": 57, "Precision": 0.7059, "Recall": 0.7059, "Specificity": 0.8507, "F1-Score": 0.7059, "Support": 34},
+            ],
+            "macro": {"Precision": 0.7225, "Recall": 0.7225, "Specificity": 0.8613, "F1-Score": 0.7224},
+        },
+    },
+    "TL+LoRA": {
+        "Original": {
+            "model": "VGG16 + LoRA",
+            "accuracy": 0.7624,
+            "rows": [
+                {"Kelas": "Cukup Layak", "TP": 25, "FP": 11, "FN": 8, "TN": 57, "Precision": 0.6944, "Recall": 0.7576, "Specificity": 0.8382, "F1-Score": 0.7246, "Support": 33},
+                {"Kelas": "Layak", "TP": 31, "FP": 7, "FN": 3, "TN": 60, "Precision": 0.8158, "Recall": 0.9118, "Specificity": 0.8955, "F1-Score": 0.8611, "Support": 34},
+                {"Kelas": "Tidak Layak", "TP": 21, "FP": 6, "FN": 13, "TN": 61, "Precision": 0.7778, "Recall": 0.6176, "Specificity": 0.9104, "F1-Score": 0.6885, "Support": 34},
+            ],
+            "macro": {"Precision": 0.7627, "Recall": 0.7623, "Specificity": 0.8814, "F1-Score": 0.7581},
+        },
+    },
+}
+
+LORA_PROVENANCE = {
+    "sumber": "255,259,265_Machine Learning 7D (2).docx — Bab LoRA (CNN+LoRA & TL+LoRA)",
+    "protokol_split": "Stratified 80:20 pada 501 citra Original (SEED=42): 400 latih / 101 uji; 101 citra uji Original dipakai lintas skema.",
+    "status": "legacy",
+    "catatan": (
+        "Eksperimen LoRA dijalankan di atas model terbaik tiap skema. Selisih TL+LoRA pada tabel delta "
+        "dibandingkan terhadap run TL standard dokumen eksperimen (VGG16 73,27%), bukan tabel TL legacy dashboard. "
+        "Confusion matrix lengkap LoRA tidak tersedia; hanya metrik per kelas pada dataset tertentu."
+    ),
+}
+
 # Confusion Matrix eksak (urutan baris/kolom: Cukup Layak, Layak, Tidak Layak)
 CONFUSION_MATRICES = {
     "Klasik (SVM)": {
@@ -207,7 +426,157 @@ BENCHMARK_SUMMARY = [
     {"Pendekatan": "Transfer Learning", "Dataset": "Original", "Model Terbaik": "ResNet50 (RMSprop)", "Parameter": 24120707, "Accuracy": 0.7129, "Precision (macro)": 0.7307, "Recall (macro)": 0.7136, "F1 (macro)": 0.7077, "Waktu (s)": 64.30},
     {"Pendekatan": "Transfer Learning", "Dataset": "Flip", "Model Terbaik": "VGG16 (Adam)", "Parameter": 14848323, "Accuracy": 0.7228, "Precision (macro)": 0.7187, "Recall (macro)": 0.7222, "F1 (macro)": 0.7188, "Waktu (s)": 101.91},
     {"Pendekatan": "Transfer Learning", "Dataset": "Rotate", "Model Terbaik": "ResNet50 (RMSprop)", "Parameter": 24120707, "Accuracy": 0.7426, "Precision (macro)": 0.7410, "Recall (macro)": 0.7427, "F1 (macro)": 0.7405, "Waktu (s)": 47.58},
+    # Pendekatan IV: LoRA — satu baris per dataset berisi model LoRA terbaiknya.
+    # Parameter = total parameter basis model sebelum adapter (agar sebanding dengan baris lain).
+    {"Pendekatan": "LoRA", "Dataset": "Original", "Model Terbaik": "VGG16 + LoRA (r=8)", "Parameter": 14848323, "Accuracy": 0.7624, "Precision (macro)": 0.7627, "Recall (macro)": 0.7623, "F1 (macro)": 0.7581, "Waktu (s)": 4429.40},
+    {"Pendekatan": "LoRA", "Dataset": "Flip", "Model Terbaik": "CNN Config 3 + LoRA", "Parameter": 1218212, "Accuracy": 0.7228, "Precision (macro)": 0.7225, "Recall (macro)": 0.7225, "F1 (macro)": 0.7224, "Waktu (s)": 122.14},
+    {"Pendekatan": "LoRA", "Dataset": "Rotate", "Model Terbaik": "VGG16 + LoRA (r=8)", "Parameter": 14848323, "Accuracy": 0.7426, "Precision (macro)": 0.7524, "Recall (macro)": 0.7424, "F1 (macro)": 0.7371, "Waktu (s)": 3846.40},
 ]
+
+
+# ------------------------------------------------------------------------------
+# Katalog Live Testing — 2 varian model per pendekatan (total 8 varian)
+# ------------------------------------------------------------------------------
+
+LIVE_TEST_CATALOG = {
+    "Klasik (SVM)": [
+        {
+            "variant_id": "klasik_canny_ovr_original",
+            "approach": "Klasik (SVM)",
+            "label": "Canny + OvR Original",
+            "full_label": "Klasik · Canny + OvR Original",
+            "dataset": "Original",
+            "accuracy": 0.6931,
+            "artifact": "svm_best.joblib",
+            "kind": "svm",
+            "filter": "canny",
+            "strategy": "ovr",
+            "role": "utama",
+            "note": "SVM Canny + One-vs-Rest, akurasi uji tertinggi pendekatan Klasik (69,31%).",
+        },
+        {
+            "variant_id": "klasik_canny_ovo_original",
+            "approach": "Klasik (SVM)",
+            "label": "Canny + OvO Original",
+            "full_label": "Klasik · Canny + OvO Original",
+            "dataset": "Original",
+            "accuracy": 0.6832,
+            "artifact": "svm_alt.joblib",
+            "kind": "svm",
+            "filter": "canny",
+            "strategy": "ovo",
+            "role": "pembanding",
+            "note": "SVM Canny + One-vs-One sebagai pembanding strategi OvR (68,32%).",
+        },
+    ],
+    "Deep Learning (CNN)": [
+        {
+            "variant_id": "cnn_config4_original",
+            "approach": "Deep Learning (CNN)",
+            "label": "CNN Config 4 Original",
+            "full_label": "CNN · Config 4 Original",
+            "dataset": "Original",
+            "accuracy": 0.7624,
+            "artifact": "cnn_best.keras",
+            "norm_stats": "cnn_norm_stats.npz",
+            "kind": "cnn",
+            "input_size": IMG_SIZE_CNN,
+            "role": "utama",
+            "note": "Custom CNN Config 4 (SGD Nesterov, BS 32), akurasi uji tertinggi pendekatan Deep Learning (76,24%).",
+        },
+        {
+            "variant_id": "cnn_config3_original",
+            "approach": "Deep Learning (CNN)",
+            "label": "CNN Config 3 Original",
+            "full_label": "CNN · Config 3 Original",
+            "dataset": "Original",
+            "accuracy": 0.7327,
+            "artifact": "cnn_alt.keras",
+            "norm_stats": "cnn_alt_norm_stats.npz",
+            "kind": "cnn",
+            "input_size": IMG_SIZE_CNN,
+            "role": "pembanding",
+            "note": "Custom CNN Config 3 (AdamW - Regularized) sebagai pembanding konfigurasi (73,27%).",
+        },
+    ],
+    "Transfer Learning": [
+        {
+            "variant_id": "tl_resnet50_rotate",
+            "approach": "Transfer Learning",
+            "label": "ResNet50 Rotate",
+            "full_label": "TL · ResNet50 Rotate",
+            "dataset": "Rotate",
+            "accuracy": 0.7426,
+            "artifact": "tl_best.keras",
+            "kind": "tl",
+            "arch": "resnet50",
+            "input_size": IMG_SIZE_TL,
+            "role": "utama",
+            "note": "Transfer Learning ResNet50 (RMSprop) pada skema Rotate, akurasi uji tertinggi TL (74,26%).",
+        },
+        {
+            "variant_id": "tl_vgg16_rotate",
+            "approach": "Transfer Learning",
+            "label": "VGG16 Rotate",
+            "full_label": "TL · VGG16 Rotate",
+            "dataset": "Rotate",
+            "accuracy": 0.7327,
+            "artifact": "tl_alt.keras",
+            "kind": "tl",
+            "arch": "vgg16",
+            "input_size": IMG_SIZE_TL,
+            "role": "pembanding",
+            "note": "Transfer Learning VGG16 (Adam) pada skema Rotate sebagai pembanding arsitektur (73,27%).",
+        },
+    ],
+    "LoRA": [
+        {
+            "variant_id": "lora_vgg16_original",
+            "approach": "LoRA",
+            "label": "VGG16+LoRA Original",
+            "full_label": "LoRA · VGG16+LoRA Original",
+            "dataset": "Original",
+            "accuracy": 0.7624,
+            "artifact": "tl_lora_best.keras",
+            "kind": "tl_lora",
+            "arch": "vgg16",
+            "input_size": IMG_SIZE_TL,
+            "role": "utama",
+            "note": "VGG16 + LoRA (r=8, alpha=16) Original, akurasi uji tertinggi pendekatan LoRA (76,24%).",
+        },
+        {
+            "variant_id": "lora_cnn_config3_flip",
+            "approach": "LoRA",
+            "label": "CNN Config 3+LoRA Flip",
+            "full_label": "LoRA · CNN Config 3+LoRA Flip",
+            "dataset": "Flip",
+            "accuracy": 0.7228,
+            "artifact": "cnn_lora_best.keras",
+            "norm_stats": "cnn_lora_norm_stats.npz",
+            "kind": "cnn_lora",
+            "input_size": IMG_SIZE_CNN,
+            "role": "pembanding",
+            "note": "CNN Config 3 + LoRA (r=8, alpha=16) Flip sebagai pembanding pada dataset Flip (72,28%).",
+        },
+    ],
+}
+
+LIVE_TEST_VARIANTS = [v for rows in LIVE_TEST_CATALOG.values() for v in rows]
+
+
+def get_live_variant(variant_id):
+    """Ambil metadata satu varian Live Testing berdasarkan variant_id (None bila tidak ada)."""
+    for v in LIVE_TEST_VARIANTS:
+        if v["variant_id"] == variant_id:
+            return v
+    return None
+
+
+def get_live_variants(approach=None):
+    """Ambil daftar varian Live Testing untuk satu pendekatan (atau seluruhnya bila approach=None)."""
+    if approach is None:
+        return list(LIVE_TEST_VARIANTS)
+    return list(LIVE_TEST_CATALOG.get(approach, []))
 
 
 def compute_per_class_metrics(cm_matrix, labels=None):

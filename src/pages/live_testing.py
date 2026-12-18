@@ -151,36 +151,45 @@ def render_prediction_result_view(entry, img_bgr, preds, img_hash, threshold):
                     ) + "</div>"
 
                 acc_txt = f" · Benchmark {fmt_pct(spec['accuracy'])}" if spec else ""
-                card_html = (
-                    '<div class="res-card">'
-                    f'<div class="res-model">{html.escape(res["model"])}</div>'
-                    f"{badges_html}"
-                    f'<div class="res-label"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{dot_c};margin-right:8px;vertical-align:middle;"></span>{html.escape(res["pred_label"])}</div>'
-                    f'<div class="res-meta">Confidence {res["confidence"] * 100:.2f}%{acc_txt}{html.escape(match_txt)}</div>'
-                    "</div>"
-                )
-                st.markdown(card_html, unsafe_allow_html=True)
+                with st.container(border=True):
+                    card_html = (
+                        '<div class="res-head">'
+                        f'<div class="res-model">{html.escape(res["model"])}</div>'
+                        f'<div class="res-label"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{dot_c};margin-right:8px;vertical-align:middle;"></span>{html.escape(res["pred_label"])}</div>'
+                        f'<div class="res-meta">Confidence {res["confidence"] * 100:.2f}%{acc_txt}{html.escape(match_txt)}</div>'
+                        f"{badges_html}"
+                        "</div>"
+                    )
+                    st.markdown(card_html, unsafe_allow_html=True)
 
-                prob_df = pd.DataFrame({
-                    "Kelas": list(res["probs"].keys()),
-                    "Probabilitas": [v * 100 for v in res["probs"].values()],
-                })
-                fig_p = px.bar(
-                    prob_df,
-                    x="Probabilitas",
-                    y="Kelas",
-                    orientation="h",
-                    color="Kelas",
-                    color_discrete_map=COLOR_MAP,
-                    text=prob_df["Probabilitas"].map(lambda v: f"{v:.1f}%"),
-                )
-                fig_p.update_traces(textposition="outside")
-                fig_p.update_layout(xaxis_range=[0, 122], showlegend=False, title="", margin={"l": 12, "r": 32, "t": 10, "b": 22})
-                st.plotly_chart(
-                    apply_chart_theme(fig_p, height=185),
-                    width="stretch",
-                    key=f"prob_chart_{img_hash}_{vid or idx_r}",
-                )
+                    prob_df = pd.DataFrame({
+                        "Kelas": list(res["probs"].keys()),
+                        "Probabilitas": [v * 100 for v in res["probs"].values()],
+                    })
+                    fig_p = px.bar(
+                        prob_df,
+                        x="Probabilitas",
+                        y="Kelas",
+                        orientation="h",
+                        color="Kelas",
+                        color_discrete_map=COLOR_MAP,
+                        text=prob_df["Probabilitas"].map(lambda v: f"{v:.1f}%"),
+                    )
+                    fig_p.update_traces(textposition="outside")
+                    fig_p.update_layout(
+                        xaxis_range=[0, 125],
+                        xaxis_title=None,
+                        yaxis_title=None,
+                        showlegend=False,
+                        title="",
+                        margin={"l": 4, "r": 26, "t": 4, "b": 16},
+                    )
+                    st.plotly_chart(
+                        apply_chart_theme(fig_p, height=130),
+                        width="stretch",
+                        config={"displayModeBar": False},
+                        key=f"prob_chart_{img_hash}_{vid or idx_r}",
+                    )
 
     act1, act2 = st.columns([1.8, 3.2], vertical_alignment="center")
     act1.button(

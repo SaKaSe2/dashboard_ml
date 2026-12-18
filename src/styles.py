@@ -225,40 +225,56 @@ div[data-testid="stElementContainer"]:has(.stButton) {
     font-weight: 600;
 }
 
-/* Kartu hasil prediksi datar & seragam */
-.res-card {
-    background-color: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 0.9rem 1rem;
-    margin-bottom: 0.55rem;
-    min-height: 112px;
+/* Kontainer kartu hasil prediksi menyatu (1 kotak untuk label + grafik) */
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.res-head) {
+    background-color: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 8px !important;
+    padding: 0.85rem 0.95rem 0.55rem 0.95rem !important;
+}
+.res-head {
+    min-height: 96px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
+    margin-bottom: 0.15rem;
 }
 .res-model {
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     font-weight: 500;
     color: var(--fg-subtle);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .res-label {
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--fg);
-    margin: 0.25rem 0 0.2rem 0;
+    margin: 0.22rem 0 0.18rem 0;
 }
 .res-meta {
-    font-size: 0.77rem;
+    font-size: 0.76rem;
     font-variant-numeric: tabular-nums;
     color: var(--fg-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .res-badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.3rem;
-    margin: 0.35rem 0 0.35rem 0;
+    gap: 0.28rem;
+    margin-top: 0.28rem;
+}
+/* Kartu ringkas untuk halaman Uji & Ulasan */
+.res-card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    margin-top: 0.55rem;
 }
 .res-badge {
     font-size: 0.68rem;

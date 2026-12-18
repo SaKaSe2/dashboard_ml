@@ -373,36 +373,38 @@ button[data-testid="collapsedControl"] {
     color: #FDE68A;
 }
 
-/* Sejajarkan seluruh baris kontrol horizontal */
-div[data-testid="stHorizontalBlock"] {
-    align-items: flex-end;
-}
-
-/* Segmented radio horizontal */
-div[data-testid="stRadio"] > div[role="radiogroup"][aria-orientation="horizontal"] {
+/* Segmented radio horizontal tanpa lingkaran radio */
+div[data-testid="stRadio"] div[role="radiogroup"] {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    align-items: center;
     background-color: var(--surface);
     border: 1px solid var(--border);
     border-radius: 7px;
-    padding: 0.2rem 0.3rem;
-    gap: 0.2rem;
+    padding: 0.2rem 0.25rem;
+    gap: 0.15rem;
 }
-div[data-testid="stRadio"] > div[role="radiogroup"][aria-orientation="horizontal"] label {
+div[data-testid="stRadio"] div[role="radiogroup"] label {
     border-radius: 5px;
-    padding: 0.32rem 0.7rem !important;
+    padding: 0.3rem 0.62rem !important;
+    margin: 0 !important;
+    white-space: nowrap;
 }
-div[data-testid="stRadio"] > div[role="radiogroup"][aria-orientation="horizontal"] label:has(input:checked) {
+div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {
     background-color: #27272A !important;
 }
-div[data-testid="stRadio"] > div[role="radiogroup"][aria-orientation="horizontal"] label p {
-    font-size: 0.84rem !important;
+div[data-testid="stRadio"] div[role="radiogroup"] label p {
+    font-size: 0.82rem !important;
     color: var(--fg-muted) !important;
+    white-space: nowrap !important;
 }
-div[data-testid="stRadio"] > div[role="radiogroup"][aria-orientation="horizontal"] label:has(input:checked) p {
+div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) p {
     color: var(--fg) !important;
     font-weight: 600 !important;
 }
-div[data-testid="stRadio"] > div[role="radiogroup"][aria-orientation="horizontal"] label > div:first-child,
-div[data-testid="stRadio"] > div[role="radiogroup"][aria-orientation="horizontal"] label[data-baseweb="radio"] > div:first-child {
+div[data-testid="stRadio"] div[role="radiogroup"] label > div:first-child,
+div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {
     display: none !important;
     width: 0 !important;
     margin: 0 !important;
@@ -2728,7 +2730,7 @@ def main():
     d_dot = "green" if n_orig >= 501 else "amber"
     m_dot = "green" if n_models == n_variants else "amber"
 
-    nav_col, stat_col = st.columns([4.3, 1.7], vertical_alignment="center")
+    nav_col, stat_col = st.columns([4.8, 1.2], vertical_alignment="center")
     with nav_col:
         page = st.radio(
             "Navigasi",

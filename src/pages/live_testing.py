@@ -151,17 +151,15 @@ def render_prediction_result_view(entry, img_bgr, preds, img_hash, threshold):
                     ) + "</div>"
 
                 acc_txt = f" · Benchmark {fmt_pct(spec['accuracy'])}" if spec else ""
-                st.markdown(
-                    f"""
-                    <div class="res-card">
-                        <div class="res-model">{html.escape(res['model'])}</div>
-                        {badges_html}
-                        <div class="res-label"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{dot_c};margin-right:8px;vertical-align:middle;"></span>{html.escape(res['pred_label'])}</div>
-                        <div class="res-meta">Confidence {res['confidence'] * 100:.2f}%{acc_txt}{html.escape(match_txt)}</div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
+                card_html = (
+                    '<div class="res-card">'
+                    f'<div class="res-model">{html.escape(res["model"])}</div>'
+                    f"{badges_html}"
+                    f'<div class="res-label"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{dot_c};margin-right:8px;vertical-align:middle;"></span>{html.escape(res["pred_label"])}</div>'
+                    f'<div class="res-meta">Confidence {res["confidence"] * 100:.2f}%{acc_txt}{html.escape(match_txt)}</div>'
+                    "</div>"
                 )
+                st.markdown(card_html, unsafe_allow_html=True)
 
                 prob_df = pd.DataFrame({
                     "Kelas": list(res["probs"].keys()),
@@ -183,16 +181,6 @@ def render_prediction_result_view(entry, img_bgr, preds, img_hash, threshold):
                     width="stretch",
                     key=f"prob_chart_{img_hash}_{vid or idx_r}",
                 )
-
-                qc = get_qc_recommendation(res["pred_label"], res["confidence"], threshold=threshold)
-                if qc["level"] == "success":
-                    st.success(f"{qc['status']} — {qc['tindakan']}")
-                elif qc["level"] == "info":
-                    st.info(f"{qc['status']} — {qc['tindakan']}")
-                elif qc["level"] == "warning":
-                    st.warning(f"{qc['status']} — {qc['tindakan']}")
-                else:
-                    st.error(f"{qc['status']} — {qc['tindakan']}")
 
     act1, act2 = st.columns([1.8, 3.2], vertical_alignment="center")
     act1.button(

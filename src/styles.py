@@ -232,6 +232,10 @@ div[data-testid="stElementContainer"]:has(.stButton) {
     border-radius: 8px;
     padding: 0.9rem 1rem;
     margin-bottom: 0.55rem;
+    min-height: 112px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
 }
 .res-model {
     font-size: 0.75rem;

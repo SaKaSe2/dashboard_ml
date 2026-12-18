@@ -69,7 +69,7 @@ def _get_approach_variant_df(approach):
                 rows.append({
                     "Dataset": ds,
                     "Varian": r["Arsitektur"],
-                    "Konfigurasi": f"{r['Optimizer']} LR={r['Learning Rate']} Drop={r['Dropout']}",
+                    "Konfigurasi": f"{r['Optimizer']} · Epoch {r['Best Epoch']}",
                     "Accuracy": r["Accuracy"],
                     "Precision (macro)": r["Precision (macro)"],
                     "Recall (macro)": r["Recall (macro)"],

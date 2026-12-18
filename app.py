@@ -77,7 +77,7 @@ from utils_inference import (
 st.set_page_config(
     page_title="Shuttlecock QC — Klasifikasi Kelayakan",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 NAV_PAGES = [
@@ -143,7 +143,7 @@ html, body, [class*="css"], .stApp {
 }
 
 .block-container {
-    padding-top: 2.9rem;
+    padding-top: 2.2rem;
     padding-bottom: 3.5rem;
     max-width: 1260px;
 }
@@ -154,81 +154,111 @@ header[data-testid="stHeader"] {
     backdrop-filter: blur(8px);
 }
 
-/* Sidebar datar dan rapi */
-section[data-testid="stSidebar"] {
-    background-color: var(--sidebar) !important;
-    border-right: 1px solid var(--border);
-}
-section[data-testid="stSidebar"] .block-container {
-    padding-top: 1.5rem;
-    padding-left: 1rem;
-    padding-right: 1rem;
+/* Sembunyikan sidebar permanen karena navigasi dipindah ke tombol lingkaran kiri atas */
+section[data-testid="stSidebar"],
+div[data-testid="stSidebarCollapsedControl"],
+button[data-testid="collapsedControl"] {
+    display: none !important;
 }
 
+/* Tombol lingkaran menu di kiri atas (st.popover) */
+div[data-testid="stPopover"] > button {
+    width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background-color: var(--surface-2) !important;
+    border: 1px solid var(--border-strong) !important;
+    color: var(--fg) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+div[data-testid="stPopover"] > button:hover {
+    background-color: #27272A !important;
+    border-color: #52525B !important;
+}
+div[data-testid="stPopover"] > button p {
+    font-size: 1.05rem !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+}
+div[data-testid="stPopover"] > button svg {
+    display: none !important;
+}
+
+.top-crumb {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--fg-subtle);
+    padding-bottom: 0.45rem;
+}
+
+/* Menu & status di dalam popover lingkaran */
 .sb-brand {
-    padding: 0 0.35rem 0.9rem 0.35rem;
+    padding: 0 0.25rem 0.75rem 0.25rem;
     border-bottom: 1px solid var(--border);
-    margin-bottom: 0.9rem;
+    margin-bottom: 0.7rem;
 }
 .sb-title {
-    font-size: 0.98rem;
+    font-size: 0.95rem;
     font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--fg);
 }
 .sb-meta {
-    font-size: 0.74rem;
+    font-size: 0.73rem;
     color: var(--fg-subtle);
-    margin-top: 0.2rem;
+    margin-top: 0.15rem;
     font-variant-numeric: tabular-nums;
 }
 .sb-section-label {
-    font-size: 0.68rem;
+    font-size: 0.67rem;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--fg-subtle);
-    padding: 0 0.35rem;
-    margin-bottom: 0.4rem;
+    padding: 0 0.25rem;
+    margin-bottom: 0.35rem;
 }
 
-/* Navigasi sidebar bersih tanpa lingkaran radio */
-section[data-testid="stSidebar"] div[role="radiogroup"] {
+div[data-testid="stPopoverBody"] div[role="radiogroup"] {
     gap: 0.12rem;
 }
-section[data-testid="stSidebar"] div[role="radiogroup"] label {
+div[data-testid="stPopoverBody"] div[role="radiogroup"] label {
     background: transparent !important;
     border: none !important;
     border-radius: 6px;
-    padding: 0.46rem 0.65rem !important;
+    padding: 0.42rem 0.6rem !important;
     margin-bottom: 0 !important;
     transition: background-color 0.12s ease;
 }
-section[data-testid="stSidebar"] div[role="radiogroup"] label:hover {
-    background-color: #1A1A1F !important;
+div[data-testid="stPopoverBody"] div[role="radiogroup"] label:hover {
+    background-color: #1F1F24 !important;
 }
-section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) {
-    background-color: #202026 !important;
+div[data-testid="stPopoverBody"] div[role="radiogroup"] label:has(input:checked) {
+    background-color: #27272A !important;
 }
-section[data-testid="stSidebar"] div[role="radiogroup"] label p {
-    font-size: 0.86rem !important;
+div[data-testid="stPopoverBody"] div[role="radiogroup"] label p {
+    font-size: 0.85rem !important;
     font-weight: 400;
     color: var(--fg-muted) !important;
 }
-section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) p {
+div[data-testid="stPopoverBody"] div[role="radiogroup"] label:has(input:checked) p {
     font-weight: 600 !important;
     color: var(--fg) !important;
 }
-section[data-testid="stSidebar"] div[role="radiogroup"] label > div:first-child,
-section[data-testid="stSidebar"] label[data-baseweb="radio"] > div:first-child {
+div[data-testid="stPopoverBody"] div[role="radiogroup"] label > div:first-child,
+div[data-testid="stPopoverBody"] label[data-baseweb="radio"] > div:first-child {
     display: none !important;
     width: 0 !important;
     margin: 0 !important;
 }
 
 .sb-footer {
-    margin-top: 1.3rem;
-    padding-top: 0.9rem;
+    margin-top: 0.9rem;
+    padding-top: 0.75rem;
     border-top: 1px solid var(--border);
     font-size: 0.78rem;
 }
@@ -236,7 +266,7 @@ section[data-testid="stSidebar"] label[data-baseweb="radio"] > div:first-child {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0.28rem 0.35rem;
+    padding: 0.24rem 0.25rem;
     color: var(--fg-subtle);
 }
 .sb-stat-val {
@@ -257,11 +287,36 @@ section[data-testid="stSidebar"] label[data-baseweb="radio"] > div:first-child {
 .dot-amber { background-color: var(--amber); }
 .dot-zinc  { background-color: #52525B; }
 
-/* Page Header menyatu */
+/* Bar status ringkas 1 baris untuk Live Testing */
+.status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.15rem;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 0.55rem 0.95rem;
+    font-size: 0.82rem;
+    color: var(--fg-muted);
+    font-variant-numeric: tabular-nums;
+}
+.status-bar-item {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+}
+.status-bar-val {
+    color: var(--fg);
+    font-weight: 600;
+    margin-left: 0.35rem;
+}
+
+/* Page Header ringkas tanpa deskripsi panjang */
 .pg-head {
-    padding-bottom: 1rem;
+    padding-bottom: 0.8rem;
     border-bottom: 1px solid var(--border);
-    margin-bottom: 1.25rem;
+    margin-bottom: 1.15rem;
 }
 .pg-crumb {
     font-size: 0.73rem;
@@ -525,13 +580,11 @@ div[data-testid="stFormSubmitButton"] > button[data-testid="stBaseButton-primary
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
 
-def render_page_header(crumb, title, description):
+def render_page_header(crumb, title, description=""):
     st.markdown(
         f"""
         <div class="pg-head">
-            <div class="pg-crumb">{html.escape(crumb)}</div>
             <h1 class="pg-title">{html.escape(title)}</h1>
-            <div class="pg-desc">{html.escape(description)}</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -2005,22 +2058,30 @@ def render_page_live_testing():
     models_bundle = get_cached_models(str(MODEL_DIR))
     variant_status = scan_model_variants(str(MODEL_DIR))
 
-    # Strip status ketersediaan model menyatu + tombol sinkronisasi sejajar di kanan
-    bar_left, bar_right = st.columns([4.2, 1.15])
+    # Bar status ringkas 1 baris + tombol sinkronisasi sejajar di kanan
+    bar_left, bar_right = st.columns([4.4, 1.15])
     with bar_left:
-        strip_items = []
+        short_names = {
+            "Klasik (SVM)": "Klasik",
+            "Deep Learning (CNN)": "CNN",
+            "Transfer Learning": "TL",
+            "LoRA": "LoRA",
+        }
+        parts = []
         for app_name in list(LIVE_TEST_CATALOG.keys()):
             variants = LIVE_TEST_CATALOG[app_name]
             n_ok = sum(1 for v in variants if variant_status.get(v["variant_id"]))
-            strip_items.append({
-                "label": app_name,
-                "value": f"{n_ok}/{len(variants)} Aktif" if n_ok > 0 else "Belum ada",
-                "note": " · ".join(v["label"] for v in variants),
-                "dot": "green" if n_ok == len(variants) else "amber",
-            })
-        render_stat_strip(strip_items)
+            dot_c = "green" if n_ok == len(variants) else "amber"
+            label_s = short_names.get(app_name, app_name)
+            parts.append(
+                f'<span class="status-bar-item">'
+                f'<span class="dot dot-{dot_c}"></span>{html.escape(label_s)}'
+                f'<span class="status-bar-val">{n_ok}/{len(variants)}</span>'
+                f"</span>"
+            )
+        st.markdown(f'<div class="status-bar">{"".join(parts)}</div>', unsafe_allow_html=True)
     with bar_right:
-        if st.button("Sinkronkan Model Drive", width="stretch"):
+        if st.button("Sinkronkan Drive", width="stretch"):
             with st.spinner("Mengunduh model dari folder Google Drive..."):
                 got = download_models_from_public_drive(MODEL_DIR, DRIVE_MODEL_FOLDER_ID)
             ensure_remote_models_ready.clear()
@@ -2739,24 +2800,6 @@ def main():
         st.toast(st.session_state["pending_toast"])
         st.session_state["pending_toast"] = None
 
-    st.sidebar.markdown(
-        """
-        <div class="sb-brand">
-            <div class="sb-title">Shuttlecock QC</div>
-            <div class="sb-meta">ML 7D · 501 citra · 4 pendekatan</div>
-        </div>
-        <div class="sb-section-label">Menu</div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    page = st.sidebar.radio(
-        "Navigasi",
-        NAV_PAGES,
-        key="nav_radio",
-        label_visibility="collapsed",
-    )
-
     dfs_side = get_cached_dataset(str(DATA_DIR))
     mods_side = get_cached_models(str(MODEL_DIR))
     n_orig = len(dfs_side.get("Original", pd.DataFrame()))
@@ -2768,20 +2811,45 @@ def main():
     d_dot = "green" if n_orig >= 501 else "amber"
     m_dot = "green" if n_models == n_variants else "amber"
 
-    st.sidebar.markdown(
-        f"""
-        <div class="sb-footer">
-            <div class="sb-section-label">Status</div>
-            <div class="sb-stat"><span><span class="dot dot-{d_dot}"></span>Dataset</span><span class="sb-stat-val">{n_orig}</span></div>
-            <div class="sb-stat"><span><span class="dot dot-{m_dot}"></span>Model</span><span class="sb-stat-val">{n_models}/{n_variants}</span></div>
-            <div class="sb-stat"><span><span class="dot dot-zinc"></span>Cache Uji</span><span class="sb-stat-val">{n_cache}</span></div>
-            <div class="sb-stat"><span><span class="dot dot-zinc"></span>Ulasan</span><span class="sb-stat-val">{n_reviews}</span></div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.sidebar.write("")
-    st.sidebar.link_button("Folder Model Drive", DRIVE_MODEL_FOLDER_URL, width="stretch")
+    top_l, top_r = st.columns([0.07, 0.93])
+    with top_l:
+        with st.popover("≡", help="Menu Navigasi & Status"):
+            st.markdown(
+                """
+                <div class="sb-brand">
+                    <div class="sb-title">Shuttlecock QC</div>
+                    <div class="sb-meta">ML 7D · 501 citra · 4 pendekatan</div>
+                </div>
+                <div class="sb-section-label">Menu</div>
+                """,
+                unsafe_allow_html=True,
+            )
+            page = st.radio(
+                "Navigasi",
+                NAV_PAGES,
+                key="nav_radio",
+                label_visibility="collapsed",
+            )
+            st.markdown(
+                f"""
+                <div class="sb-footer">
+                    <div class="sb-section-label">Status</div>
+                    <div class="sb-stat"><span><span class="dot dot-{d_dot}"></span>Dataset</span><span class="sb-stat-val">{n_orig}</span></div>
+                    <div class="sb-stat"><span><span class="dot dot-{m_dot}"></span>Model</span><span class="sb-stat-val">{n_models}/{n_variants}</span></div>
+                    <div class="sb-stat"><span><span class="dot dot-zinc"></span>Cache Uji</span><span class="sb-stat-val">{n_cache}</span></div>
+                    <div class="sb-stat"><span><span class="dot dot-zinc"></span>Ulasan</span><span class="sb-stat-val">{n_reviews}</span></div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            st.write("")
+            st.link_button("Folder Model Drive", DRIVE_MODEL_FOLDER_URL, width="stretch")
+
+    with top_r:
+        st.markdown(
+            f'<div class="top-crumb">Shuttlecock QC / {html.escape(page)}</div>',
+            unsafe_allow_html=True,
+        )
 
     if page == NAV_PAGES[0]:
         render_page_overview()

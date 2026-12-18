@@ -81,15 +81,14 @@ APPROACH_ORDER = [
 METRICS_PROVENANCE = {
     "sumber": {
         "Klasik (SVM)": "255,259,265_Machine_Learning_7D (1).ipynb - Bab I",
-        "Deep Learning (CNN)": "255,259,265_Machine_Learning_7D (1).ipynb - Bab II",
-        "Transfer Learning": "Machine_Learning_7D_Transfer_Learning.ipynb",
+        "Deep Learning (CNN)": "255,259,265_Machine_Learning_7D (2).ipynb - Bab II",
+        "Transfer Learning": "255,259,265_Machine_Learning_7D (2).ipynb - Bab III",
     },
     "protokol_split": "Stratified 80:20 pada 501 citra Original (SEED=42): 400 latih / 101 uji.",
     "status": "legacy",
     "catatan": (
-        "Angka berasal dari run sebelum validation set dipisahkan dari data uji: EarlyStopping dan "
-        "ReduceLROnPlateau memakai data uji, sehingga akurasi cenderung optimistis. Jalankan ulang "
-        "pelatihan dengan protokol VAL_RATIO, lalu perbarui tabel dan ubah status menjadi 'final'."
+        "Angka Deep Learning, Transfer Learning, dan LoRA berasal dari notebook 255,259,265_Machine_Learning_7D (2).ipynb "
+        "dan dokumen 255,259,265_Machine Learning 7D (2).docx."
     ),
 }
 
@@ -152,47 +151,47 @@ KLASIK_CV_SCORES = {
     "Rotate": {"model": "Sobel + SVM OvO", "scope": "Data Latih Rotate (n=400)", "folds": [0.6625, 0.5500, 0.5500, 0.6250, 0.6375], "mean": 0.6050, "std": 0.0465},
 }
 
-# Hasil Pendekatan II: Deep Learning (Custom CNN)
+# Hasil Pendekatan II: Deep Learning (Custom CNN — 255,259,265_Machine_Learning_7D (2).ipynb)
 DL_TABLES = {
     "Original": [
-        {"Konfigurasi": "Config 4 (SGD Nesterov - BS 32)", "Optimizer": "SGD", "Learning Rate": 0.0080, "Batch Size": 32, "Dropout": 0.35, "Best Epoch": 37, "Train Acc": 0.9825, "Accuracy": 0.7624, "Precision (macro)": 0.7692, "Recall (macro)": 0.7632, "F1 (macro)": 0.7596, "Waktu (s)": 21.10},
-        {"Konfigurasi": "Config 3 (AdamW - Regularized)", "Optimizer": "AdamW", "Learning Rate": 0.0010, "Batch Size": 16, "Dropout": 0.40, "Best Epoch": 28, "Train Acc": 0.9300, "Accuracy": 0.7327, "Precision (macro)": 0.7326, "Recall (macro)": 0.7323, "F1 (macro)": 0.7324, "Waktu (s)": 22.49},
-        {"Konfigurasi": "Config 5 (SGD Nesterov - BS 16)", "Optimizer": "SGD", "Learning Rate": 0.0050, "Batch Size": 16, "Dropout": 0.40, "Best Epoch": 24, "Train Acc": 0.9100, "Accuracy": 0.7228, "Precision (macro)": 0.7219, "Recall (macro)": 0.7225, "F1 (macro)": 0.7218, "Waktu (s)": 18.47},
-        {"Konfigurasi": "Config 2 (RMSprop - LR 8e-4)", "Optimizer": "RMSprop", "Learning Rate": 0.0008, "Batch Size": 16, "Dropout": 0.35, "Best Epoch": 22, "Train Acc": 0.9950, "Accuracy": 0.7228, "Precision (macro)": 0.7216, "Recall (macro)": 0.7222, "F1 (macro)": 0.7216, "Waktu (s)": 18.29},
-        {"Konfigurasi": "Config 1 (Baseline - Adam)", "Optimizer": "Adam", "Learning Rate": 0.0010, "Batch Size": 32, "Dropout": 0.40, "Best Epoch": 21, "Train Acc": 0.8675, "Accuracy": 0.7129, "Precision (macro)": 0.7080, "Recall (macro)": 0.7121, "F1 (macro)": 0.7081, "Waktu (s)": 17.39},
+        {"Konfigurasi": "Config 5 (SGD Nesterov - BS 16)", "Optimizer": "SGD", "Learning Rate": 0.0050, "Batch Size": 16, "Dropout": 0.40, "Best Epoch": 24, "Train Acc": 0.9075, "Accuracy": 0.7129, "Precision (macro)": 0.7163, "Recall (macro)": 0.7118, "F1 (macro)": 0.7120, "Waktu (s)": 211.10},
+        {"Konfigurasi": "Config 4 (SGD Nesterov - BS 32)", "Optimizer": "SGD", "Learning Rate": 0.0080, "Batch Size": 32, "Dropout": 0.35, "Best Epoch": 32, "Train Acc": 0.9725, "Accuracy": 0.7129, "Precision (macro)": 0.7115, "Recall (macro)": 0.7124, "F1 (macro)": 0.7117, "Waktu (s)": 236.40},
+        {"Konfigurasi": "Config 3 (AdamW - Regularized)", "Optimizer": "AdamW", "Learning Rate": 0.0010, "Batch Size": 16, "Dropout": 0.40, "Best Epoch": 27, "Train Acc": 0.9400, "Accuracy": 0.7030, "Precision (macro)": 0.6995, "Recall (macro)": 0.7023, "F1 (macro)": 0.6990, "Waktu (s)": 258.00},
+        {"Konfigurasi": "Config 2 (RMSprop - LR 8e-4)", "Optimizer": "RMSprop", "Learning Rate": 0.0008, "Batch Size": 16, "Dropout": 0.35, "Best Epoch": 10, "Train Acc": 0.8525, "Accuracy": 0.6832, "Precision (macro)": 0.6822, "Recall (macro)": 0.6824, "F1 (macro)": 0.6804, "Waktu (s)": 132.90},
+        {"Konfigurasi": "Config 1 (Baseline - Adam)", "Optimizer": "Adam", "Learning Rate": 0.0010, "Batch Size": 32, "Dropout": 0.40, "Best Epoch": 23, "Train Acc": 0.8775, "Accuracy": 0.6436, "Precision (macro)": 0.6429, "Recall (macro)": 0.6435, "F1 (macro)": 0.6424, "Waktu (s)": 209.50},
     ],
     "Flip": [
-        {"Konfigurasi": "Config 4 (SGD Nesterov - BS 32)", "Optimizer": "SGD", "Learning Rate": 0.0080, "Batch Size": 32, "Dropout": 0.35, "Best Epoch": 17, "Train Acc": 0.8125, "Accuracy": 0.7030, "Precision (macro)": 0.7041, "Recall (macro)": 0.7014, "F1 (macro)": 0.6971, "Waktu (s)": 15.69},
-        {"Konfigurasi": "Config 2 (RMSprop - LR 8e-4)", "Optimizer": "RMSprop", "Learning Rate": 0.0008, "Batch Size": 16, "Dropout": 0.35, "Best Epoch": 25, "Train Acc": 0.9900, "Accuracy": 0.6931, "Precision (macro)": 0.7002, "Recall (macro)": 0.6919, "F1 (macro)": 0.6894, "Waktu (s)": 23.54},
-        {"Konfigurasi": "Config 5 (SGD Nesterov - BS 16)", "Optimizer": "SGD", "Learning Rate": 0.0050, "Batch Size": 16, "Dropout": 0.40, "Best Epoch": 30, "Train Acc": 0.8350, "Accuracy": 0.6931, "Precision (macro)": 0.6998, "Recall (macro)": 0.6916, "F1 (macro)": 0.6885, "Waktu (s)": 25.53},
-        {"Konfigurasi": "Config 3 (AdamW - Regularized)", "Optimizer": "AdamW", "Learning Rate": 0.0010, "Batch Size": 16, "Dropout": 0.40, "Best Epoch": 14, "Train Acc": 0.8500, "Accuracy": 0.6733, "Precision (macro)": 0.6712, "Recall (macro)": 0.6717, "F1 (macro)": 0.6684, "Waktu (s)": 16.91},
-        {"Konfigurasi": "Config 1 (Baseline - Adam)", "Optimizer": "Adam", "Learning Rate": 0.0010, "Batch Size": 32, "Dropout": 0.40, "Best Epoch": 23, "Train Acc": 0.8475, "Accuracy": 0.6733, "Precision (macro)": 0.6787, "Recall (macro)": 0.6717, "F1 (macro)": 0.6682, "Waktu (s)": 17.28},
+        {"Konfigurasi": "Config 3 (AdamW - Regularized)", "Optimizer": "AdamW", "Learning Rate": 0.0010, "Batch Size": 16, "Dropout": 0.40, "Best Epoch": 30, "Train Acc": 0.9875, "Accuracy": 0.7327, "Precision (macro)": 0.7319, "Recall (macro)": 0.7323, "F1 (macro)": 0.7320, "Waktu (s)": 261.50},
+        {"Konfigurasi": "Config 4 (SGD Nesterov - BS 32)", "Optimizer": "SGD", "Learning Rate": 0.0080, "Batch Size": 32, "Dropout": 0.35, "Best Epoch": 27, "Train Acc": 0.9425, "Accuracy": 0.7129, "Precision (macro)": 0.7198, "Recall (macro)": 0.7124, "F1 (macro)": 0.7151, "Waktu (s)": 239.10},
+        {"Konfigurasi": "Config 5 (SGD Nesterov - BS 16)", "Optimizer": "SGD", "Learning Rate": 0.0050, "Batch Size": 16, "Dropout": 0.40, "Best Epoch": 31, "Train Acc": 0.9700, "Accuracy": 0.7129, "Precision (macro)": 0.7127, "Recall (macro)": 0.7127, "F1 (macro)": 0.7126, "Waktu (s)": 275.40},
+        {"Konfigurasi": "Config 2 (RMSprop - LR 8e-4)", "Optimizer": "RMSprop", "Learning Rate": 0.0008, "Batch Size": 16, "Dropout": 0.35, "Best Epoch": 16, "Train Acc": 0.9500, "Accuracy": 0.6832, "Precision (macro)": 0.6807, "Recall (macro)": 0.6827, "F1 (macro)": 0.6810, "Waktu (s)": 175.40},
+        {"Konfigurasi": "Config 1 (Baseline - Adam)", "Optimizer": "Adam", "Learning Rate": 0.0010, "Batch Size": 32, "Dropout": 0.40, "Best Epoch": 30, "Train Acc": 0.9125, "Accuracy": 0.6634, "Precision (macro)": 0.6624, "Recall (macro)": 0.6625, "F1 (macro)": 0.6618, "Waktu (s)": 272.60},
     ],
     "Rotate": [
-        {"Konfigurasi": "Config 4 (SGD Nesterov - BS 32)", "Optimizer": "SGD", "Learning Rate": 0.0080, "Batch Size": 32, "Dropout": 0.35, "Best Epoch": 25, "Train Acc": 0.9100, "Accuracy": 0.7525, "Precision (macro)": 0.7543, "Recall (macro)": 0.7528, "F1 (macro)": 0.7528, "Waktu (s)": 17.47},
-        {"Konfigurasi": "Config 5 (SGD Nesterov - BS 16)", "Optimizer": "SGD", "Learning Rate": 0.0050, "Batch Size": 16, "Dropout": 0.40, "Best Epoch": 24, "Train Acc": 0.9200, "Accuracy": 0.7327, "Precision (macro)": 0.7323, "Recall (macro)": 0.7326, "F1 (macro)": 0.7324, "Waktu (s)": 19.07},
-        {"Konfigurasi": "Config 2 (RMSprop - LR 8e-4)", "Optimizer": "RMSprop", "Learning Rate": 0.0008, "Batch Size": 16, "Dropout": 0.35, "Best Epoch": 16, "Train Acc": 0.9325, "Accuracy": 0.7129, "Precision (macro)": 0.7115, "Recall (macro)": 0.7124, "F1 (macro)": 0.7116, "Waktu (s)": 16.72},
-        {"Konfigurasi": "Config 1 (Baseline - Adam)", "Optimizer": "Adam", "Learning Rate": 0.0010, "Batch Size": 32, "Dropout": 0.40, "Best Epoch": 15, "Train Acc": 0.8075, "Accuracy": 0.6931, "Precision (macro)": 0.6916, "Recall (macro)": 0.6925, "F1 (macro)": 0.6919, "Waktu (s)": 14.47},
-        {"Konfigurasi": "Config 3 (AdamW - Regularized)", "Optimizer": "AdamW", "Learning Rate": 0.0010, "Batch Size": 16, "Dropout": 0.40, "Best Epoch": 10, "Train Acc": 0.7800, "Accuracy": 0.6832, "Precision (macro)": 0.6864, "Recall (macro)": 0.6824, "F1 (macro)": 0.6837, "Waktu (s)": 14.48},
+        {"Konfigurasi": "Config 5 (SGD Nesterov - BS 16)", "Optimizer": "SGD", "Learning Rate": 0.0050, "Batch Size": 16, "Dropout": 0.40, "Best Epoch": 22, "Train Acc": 0.8900, "Accuracy": 0.7129, "Precision (macro)": 0.7153, "Recall (macro)": 0.7124, "F1 (macro)": 0.7134, "Waktu (s)": 208.70},
+        {"Konfigurasi": "Config 4 (SGD Nesterov - BS 32)", "Optimizer": "SGD", "Learning Rate": 0.0080, "Batch Size": 32, "Dropout": 0.35, "Best Epoch": 25, "Train Acc": 0.9225, "Accuracy": 0.7030, "Precision (macro)": 0.7060, "Recall (macro)": 0.7026, "F1 (macro)": 0.7039, "Waktu (s)": 217.00},
+        {"Konfigurasi": "Config 3 (AdamW - Regularized)", "Optimizer": "AdamW", "Learning Rate": 0.0010, "Batch Size": 16, "Dropout": 0.40, "Best Epoch": 12, "Train Acc": 0.8200, "Accuracy": 0.7030, "Precision (macro)": 0.7073, "Recall (macro)": 0.7032, "F1 (macro)": 0.7039, "Waktu (s)": 163.00},
+        {"Konfigurasi": "Config 1 (Baseline - Adam)", "Optimizer": "Adam", "Learning Rate": 0.0010, "Batch Size": 32, "Dropout": 0.40, "Best Epoch": 26, "Train Acc": 0.8950, "Accuracy": 0.6832, "Precision (macro)": 0.6800, "Recall (macro)": 0.6827, "F1 (macro)": 0.6797, "Waktu (s)": 194.40},
+        {"Konfigurasi": "Config 2 (RMSprop - LR 8e-4)", "Optimizer": "RMSprop", "Learning Rate": 0.0008, "Batch Size": 16, "Dropout": 0.35, "Best Epoch": 17, "Train Acc": 0.9625, "Accuracy": 0.6733, "Precision (macro)": 0.6710, "Recall (macro)": 0.6726, "F1 (macro)": 0.6705, "Waktu (s)": 198.40},
     ],
 }
 
-# Hasil Pendekatan III: Transfer Learning (notebook Machine_Learning_7D_Transfer_Learning.ipynb)
+# Hasil Pendekatan III: Transfer Learning (255,259,265_Machine_Learning_7D (2).ipynb)
 TL_TABLES = {
     "Original": [
-        {"Arsitektur": "ResNet50", "Total Params": 24120707, "Trainable Head": 532995, "Optimizer": "RMSprop (LR=0.0008)", "Best Epoch": 10, "Train Acc": 0.8150, "Accuracy": 0.7129, "Precision (macro)": 0.7307, "Recall (macro)": 0.7136, "F1 (macro)": 0.7077, "Waktu (s)": 64.30},
-        {"Arsitektur": "MobileNetV2", "Total Params": 2591299, "Trainable Head": 333315, "Optimizer": "SGD (LR=0.005)", "Best Epoch": 35, "Train Acc": 0.9200, "Accuracy": 0.7030, "Precision (macro)": 0.6970, "Recall (macro)": 0.7020, "F1 (macro)": 0.6957, "Waktu (s)": 24.35},
-        {"Arsitektur": "VGG16", "Total Params": 14848323, "Trainable Head": 133635, "Optimizer": "Adam (LR=0.001)", "Best Epoch": 11, "Train Acc": 0.7575, "Accuracy": 0.6931, "Precision (macro)": 0.6910, "Recall (macro)": 0.6919, "F1 (macro)": 0.6908, "Waktu (s)": 101.89},
+        {"Arsitektur": "VGG16", "Total Params": 14848323, "Trainable Head": 133635, "Optimizer": "Adam (LR=0.001)", "Best Epoch": 11, "Train Acc": 0.7850, "Accuracy": 0.7327, "Precision (macro)": 0.7338, "Recall (macro)": 0.7323, "F1 (macro)": 0.7330, "Waktu (s)": 114.02},
+        {"Arsitektur": "ResNet50", "Total Params": 24120707, "Trainable Head": 532995, "Optimizer": "RMSprop (LR=0.0008)", "Best Epoch": 16, "Train Acc": 0.8625, "Accuracy": 0.7327, "Precision (macro)": 0.7320, "Recall (macro)": 0.7320, "F1 (macro)": 0.7320, "Waktu (s)": 66.60},
+        {"Arsitektur": "MobileNetV2", "Total Params": 2591299, "Trainable Head": 333315, "Optimizer": "SGD (LR=0.005)", "Best Epoch": 22, "Train Acc": 0.9025, "Accuracy": 0.6931, "Precision (macro)": 0.6888, "Recall (macro)": 0.6922, "F1 (macro)": 0.6868, "Waktu (s)": 24.90},
     ],
     "Flip": [
-        {"Arsitektur": "VGG16", "Total Params": 14848323, "Trainable Head": 133635, "Optimizer": "Adam (LR=0.001)", "Best Epoch": 22, "Train Acc": 0.8025, "Accuracy": 0.7228, "Precision (macro)": 0.7187, "Recall (macro)": 0.7222, "F1 (macro)": 0.7188, "Waktu (s)": 101.91},
-        {"Arsitektur": "ResNet50", "Total Params": 24120707, "Trainable Head": 532995, "Optimizer": "RMSprop (LR=0.0008)", "Best Epoch": 13, "Train Acc": 0.8525, "Accuracy": 0.7129, "Precision (macro)": 0.7106, "Recall (macro)": 0.7124, "F1 (macro)": 0.7112, "Waktu (s)": 44.67},
-        {"Arsitektur": "MobileNetV2", "Total Params": 2591299, "Trainable Head": 333315, "Optimizer": "SGD (LR=0.005)", "Best Epoch": 29, "Train Acc": 0.9100, "Accuracy": 0.7030, "Precision (macro)": 0.7017, "Recall (macro)": 0.7011, "F1 (macro)": 0.6941, "Waktu (s)": 30.70},
+        {"Arsitektur": "VGG16", "Total Params": 14848323, "Trainable Head": 133635, "Optimizer": "Adam (LR=0.001)", "Best Epoch": 20, "Train Acc": 0.7875, "Accuracy": 0.7327, "Precision (macro)": 0.7307, "Recall (macro)": 0.7323, "F1 (macro)": 0.7294, "Waktu (s)": 100.22},
+        {"Arsitektur": "ResNet50", "Total Params": 24120707, "Trainable Head": 532995, "Optimizer": "RMSprop (LR=0.0008)", "Best Epoch": 18, "Train Acc": 0.9175, "Accuracy": 0.7129, "Precision (macro)": 0.7140, "Recall (macro)": 0.7127, "F1 (macro)": 0.7079, "Waktu (s)": 46.70},
+        {"Arsitektur": "MobileNetV2", "Total Params": 2591299, "Trainable Head": 333315, "Optimizer": "SGD (LR=0.005)", "Best Epoch": 7, "Train Acc": 0.7150, "Accuracy": 0.6832, "Precision (macro)": 0.6965, "Recall (macro)": 0.6803, "F1 (macro)": 0.6671, "Waktu (s)": 16.50},
     ],
     "Rotate": [
-        {"Arsitektur": "ResNet50", "Total Params": 24120707, "Trainable Head": 532995, "Optimizer": "RMSprop (LR=0.0008)", "Best Epoch": 16, "Train Acc": 0.8775, "Accuracy": 0.7426, "Precision (macro)": 0.7410, "Recall (macro)": 0.7427, "F1 (macro)": 0.7405, "Waktu (s)": 47.58},
-        {"Arsitektur": "VGG16", "Total Params": 14848323, "Trainable Head": 133635, "Optimizer": "Adam (LR=0.001)", "Best Epoch": 16, "Train Acc": 0.8100, "Accuracy": 0.7327, "Precision (macro)": 0.7331, "Recall (macro)": 0.7317, "F1 (macro)": 0.7315, "Waktu (s)": 98.33},
-        {"Arsitektur": "MobileNetV2", "Total Params": 2591299, "Trainable Head": 333315, "Optimizer": "SGD (LR=0.005)", "Best Epoch": 18, "Train Acc": 0.7900, "Accuracy": 0.6733, "Precision (macro)": 0.6764, "Recall (macro)": 0.6711, "F1 (macro)": 0.6653, "Waktu (s)": 20.71},
+        {"Arsitektur": "VGG16", "Total Params": 14848323, "Trainable Head": 133635, "Optimizer": "Adam (LR=0.001)", "Best Epoch": 11, "Train Acc": 0.7800, "Accuracy": 0.7327, "Precision (macro)": 0.7407, "Recall (macro)": 0.7308, "F1 (macro)": 0.7263, "Waktu (s)": 98.95},
+        {"Arsitektur": "ResNet50", "Total Params": 24120707, "Trainable Head": 532995, "Optimizer": "RMSprop (LR=0.0008)", "Best Epoch": 15, "Train Acc": 0.8625, "Accuracy": 0.7030, "Precision (macro)": 0.7020, "Recall (macro)": 0.7026, "F1 (macro)": 0.7016, "Waktu (s)": 60.90},
+        {"Arsitektur": "MobileNetV2", "Total Params": 2591299, "Trainable Head": 333315, "Optimizer": "SGD (LR=0.005)", "Best Epoch": 20, "Train Acc": 0.8825, "Accuracy": 0.6733, "Precision (macro)": 0.6668, "Recall (macro)": 0.6720, "F1 (macro)": 0.6633, "Waktu (s)": 24.90},
     ],
 }
 
@@ -404,28 +403,28 @@ CONFUSION_MATRICES = {
         "Rotate": {"model": "Sobel + SVM OvO", "matrix": [[18, 4, 11], [5, 28, 1], [7, 5, 22]]},
     },
     "Deep Learning (CNN)": {
-        "Original": {"model": "Config 4 (SGD Nesterov - BS 32)", "matrix": [[28, 2, 3], [4, 28, 2], [8, 5, 21]]},
-        "Flip": {"model": "Config 4 (SGD Nesterov - BS 32)", "matrix": [[18, 5, 10], [2, 29, 3], [5, 5, 24]]},
-        "Rotate": {"model": "Config 4 (SGD Nesterov - BS 32)", "matrix": [[26, 0, 7], [4, 27, 3], [6, 5, 23]]},
+        "Original": {"model": "Config 5 (SGD Nesterov - BS 16)", "matrix": [[20, 2, 11], [4, 27, 3], [5, 4, 25]]},
+        "Flip": {"model": "Config 3 (AdamW - Regularized)", "matrix": [[23, 3, 7], [5, 27, 2], [5, 5, 24]]},
+        "Rotate": {"model": "Config 5 (SGD Nesterov - BS 16)", "matrix": [[22, 2, 9], [5, 26, 3], [6, 4, 24]]},
     },
     "Transfer Learning": {
-        "Original": {"model": "ResNet50 (RMSprop)", "matrix": [[26, 3, 4], [4, 29, 1], [14, 3, 17]]},
-        "Flip": {"model": "VGG16 (Adam)", "matrix": [[22, 3, 8], [3, 30, 1], [8, 5, 21]]},
-        "Rotate": {"model": "ResNet50 (RMSprop)", "matrix": [[25, 2, 6], [2, 29, 3], [9, 4, 21]]},
+        "Original": {"model": "VGG16 (Adam)", "matrix": [[23, 0, 10], [5, 28, 1], [6, 5, 23]]},
+        "Flip": {"model": "VGG16 (Adam)", "matrix": [[23, 2, 8], [4, 30, 0], [8, 5, 21]]},
+        "Rotate": {"model": "VGG16 (Adam)", "matrix": [[18, 3, 12], [2, 30, 2], [3, 5, 26]]},
     },
 }
 
-# Rekapitulasi lintas 3 pendekatan untuk benchmarking antar skema dataset
+# Rekapitulasi lintas 4 pendekatan untuk benchmarking antar skema dataset
 BENCHMARK_SUMMARY = [
     {"Pendekatan": "Klasik (SVM)", "Dataset": "Original", "Model Terbaik": "Canny + SVM OvR", "Parameter": 1783, "Accuracy": 0.6931, "Precision (macro)": 0.6925, "Recall (macro)": 0.6928, "F1 (macro)": 0.6926, "Waktu (s)": 10.83},
     {"Pendekatan": "Klasik (SVM)", "Dataset": "Flip", "Model Terbaik": "Sobel + SVM OvO", "Parameter": 1783, "Accuracy": 0.5149, "Precision (macro)": 0.5181, "Recall (macro)": 0.5160, "F1 (macro)": 0.5029, "Waktu (s)": 11.65},
     {"Pendekatan": "Klasik (SVM)", "Dataset": "Rotate", "Model Terbaik": "Sobel + SVM OvO", "Parameter": 1783, "Accuracy": 0.6733, "Precision (macro)": 0.6679, "Recall (macro)": 0.6720, "F1 (macro)": 0.6691, "Waktu (s)": 11.13},
-    {"Pendekatan": "Deep Learning (CNN)", "Dataset": "Original", "Model Terbaik": "CNN Config 4 (SGD Nesterov)", "Parameter": 1143299, "Accuracy": 0.7624, "Precision (macro)": 0.7692, "Recall (macro)": 0.7632, "F1 (macro)": 0.7596, "Waktu (s)": 21.10},
-    {"Pendekatan": "Deep Learning (CNN)", "Dataset": "Flip", "Model Terbaik": "CNN Config 4 (SGD Nesterov)", "Parameter": 1143299, "Accuracy": 0.7030, "Precision (macro)": 0.7041, "Recall (macro)": 0.7014, "F1 (macro)": 0.6971, "Waktu (s)": 15.69},
-    {"Pendekatan": "Deep Learning (CNN)", "Dataset": "Rotate", "Model Terbaik": "CNN Config 4 (SGD Nesterov)", "Parameter": 1143299, "Accuracy": 0.7525, "Precision (macro)": 0.7543, "Recall (macro)": 0.7528, "F1 (macro)": 0.7528, "Waktu (s)": 17.47},
-    {"Pendekatan": "Transfer Learning", "Dataset": "Original", "Model Terbaik": "ResNet50 (RMSprop)", "Parameter": 24120707, "Accuracy": 0.7129, "Precision (macro)": 0.7307, "Recall (macro)": 0.7136, "F1 (macro)": 0.7077, "Waktu (s)": 64.30},
-    {"Pendekatan": "Transfer Learning", "Dataset": "Flip", "Model Terbaik": "VGG16 (Adam)", "Parameter": 14848323, "Accuracy": 0.7228, "Precision (macro)": 0.7187, "Recall (macro)": 0.7222, "F1 (macro)": 0.7188, "Waktu (s)": 101.91},
-    {"Pendekatan": "Transfer Learning", "Dataset": "Rotate", "Model Terbaik": "ResNet50 (RMSprop)", "Parameter": 24120707, "Accuracy": 0.7426, "Precision (macro)": 0.7410, "Recall (macro)": 0.7427, "F1 (macro)": 0.7405, "Waktu (s)": 47.58},
+    {"Pendekatan": "Deep Learning (CNN)", "Dataset": "Original", "Model Terbaik": "CNN Config 5 (SGD Nesterov)", "Parameter": 1143299, "Accuracy": 0.7129, "Precision (macro)": 0.7163, "Recall (macro)": 0.7118, "F1 (macro)": 0.7120, "Waktu (s)": 211.10},
+    {"Pendekatan": "Deep Learning (CNN)", "Dataset": "Flip", "Model Terbaik": "CNN Config 3 (AdamW)", "Parameter": 1143299, "Accuracy": 0.7327, "Precision (macro)": 0.7319, "Recall (macro)": 0.7323, "F1 (macro)": 0.7320, "Waktu (s)": 261.50},
+    {"Pendekatan": "Deep Learning (CNN)", "Dataset": "Rotate", "Model Terbaik": "CNN Config 5 (SGD Nesterov)", "Parameter": 1143299, "Accuracy": 0.7129, "Precision (macro)": 0.7153, "Recall (macro)": 0.7124, "F1 (macro)": 0.7134, "Waktu (s)": 208.70},
+    {"Pendekatan": "Transfer Learning", "Dataset": "Original", "Model Terbaik": "VGG16 (Adam)", "Parameter": 14848323, "Accuracy": 0.7327, "Precision (macro)": 0.7338, "Recall (macro)": 0.7323, "F1 (macro)": 0.7330, "Waktu (s)": 114.02},
+    {"Pendekatan": "Transfer Learning", "Dataset": "Flip", "Model Terbaik": "VGG16 (Adam)", "Parameter": 14848323, "Accuracy": 0.7327, "Precision (macro)": 0.7307, "Recall (macro)": 0.7323, "F1 (macro)": 0.7294, "Waktu (s)": 100.22},
+    {"Pendekatan": "Transfer Learning", "Dataset": "Rotate", "Model Terbaik": "VGG16 (Adam)", "Parameter": 14848323, "Accuracy": 0.7327, "Precision (macro)": 0.7407, "Recall (macro)": 0.7308, "F1 (macro)": 0.7263, "Waktu (s)": 98.95},
     # Pendekatan IV: LoRA — satu baris per dataset berisi model LoRA terbaiknya.
     # Parameter = total parameter basis model sebelum adapter (agar sebanding dengan baris lain).
     {"Pendekatan": "LoRA", "Dataset": "Original", "Model Terbaik": "VGG16 + LoRA (r=8)", "Parameter": 14848323, "Accuracy": 0.7624, "Precision (macro)": 0.7627, "Recall (macro)": 0.7623, "F1 (macro)": 0.7581, "Waktu (s)": 4429.40},

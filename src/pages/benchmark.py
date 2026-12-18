@@ -285,10 +285,8 @@ def render_page_benchmark():
         st.plotly_chart(apply_chart_theme(fig_scatter, height=380), width="stretch")
 
     render_section_head("Catatan Komparatif")
-    cnn_orig = pick_benchmark(df_bench, "Deep Learning (CNN)", "Original")
-    cnn_rot = pick_benchmark(df_bench, "Deep Learning (CNN)", "Rotate")
-    tl_rot = pick_benchmark(df_bench, "Transfer Learning", "Rotate")
-    tl_flip = pick_benchmark(df_bench, "Transfer Learning", "Flip")
+    cnn_best = pick_benchmark(df_bench, "Deep Learning (CNN)")
+    tl_best = pick_benchmark(df_bench, "Transfer Learning")
     kl_orig = pick_benchmark(df_bench, "Klasik (SVM)", "Original")
     kl_rot = pick_benchmark(df_bench, "Klasik (SVM)", "Rotate")
     kl_flip = pick_benchmark(df_bench, "Klasik (SVM)", "Flip")
@@ -298,22 +296,14 @@ def render_page_benchmark():
     lora_rot = pick_benchmark(df_bench, "LoRA", "Rotate")
     st.markdown(
         '<div class="note-box">'
-        f"<b>Deep Learning ({cnn_orig['Model Terbaik']})</b> meraih akurasi tertinggi "
-        f"<b>{fmt_pct(cnn_orig['Accuracy'])}</b> (Original) dan <b>{fmt_pct(cnn_rot['Accuracy'])}</b> (Rotate) "
-        "karena filter konvolusi langsung menyesuaikan diri pada tekstur serat bulu shuttlecock.<br>"
-        f"<b>Transfer Learning</b> mencapai puncaknya pada <b>Rotate ({tl_rot['Model Terbaik']} — {fmt_pct(tl_rot['Accuracy'])})</b> "
-        f"dan <b>Flip ({tl_flip['Model Terbaik']} — {fmt_pct(tl_flip['Accuracy'])})</b>, "
-        "unggul di atas SVM tetapi sedikit di bawah CNN karena bobot backbone ImageNet dibekukan.<br>"
+        f"<b>LoRA ({lora_orig['Model Terbaik']})</b> meraih akurasi tertinggi keseluruhan "
+        f"<b>{fmt_pct(lora_orig['Accuracy'])}</b> pada skema Original, serta <b>{fmt_pct(lora_flip['Accuracy'])}</b> (Flip) "
+        f"dan <b>{fmt_pct(lora_rot['Accuracy'])}</b> (Rotate).<br>"
+        f"<b>Deep Learning</b> memuncak pada <b>{cnn_best['Model Terbaik']} ({cnn_best['Dataset']} — {fmt_pct(cnn_best['Accuracy'])})</b>.<br>"
+        f"<b>Transfer Learning</b> konsisten di semua skema lewat <b>{tl_best['Model Terbaik']} ({fmt_pct(tl_best['Accuracy'])})</b>.<br>"
         f"<b>Klasik (SVM)</b> paling cepat dilatih (~{fmt_seconds(kl_fastest_s, 0)} detik) dengan akurasi "
         f"<b>{fmt_pct(kl_orig['Accuracy'])}</b> (Original) dan <b>{fmt_pct(kl_rot['Accuracy'])}</b> (Rotate), "
-        f"namun turun drastis pada Flip (<b>{fmt_pct(kl_flip['Accuracy'])}</b>) karena orientasi gradien lokal HOG "
-        "tidak invarian terhadap cermin penuh.<br>"
-        f"<b>LoRA</b> (Low-Rank Adaptation, r=8, alpha=16) menempelkan adapter ringan pada bobot yang sudah ada: "
-        f"<b>{lora_orig['Model Terbaik']}</b> menyamai puncak CNN di Original (<b>{fmt_pct(lora_orig['Accuracy'])}</b>), "
-        f"<b>{lora_flip['Model Terbaik']}</b> unggul tipis di Flip (<b>{fmt_pct(lora_flip['Accuracy'])}</b>), "
-        f"dan <b>{lora_rot['Model Terbaik']}</b> di Rotate (<b>{fmt_pct(lora_rot['Accuracy'])}</b>). "
-        "Catatan: angka LoRA berasal dari dokumen eksperimen LoRA dengan basis pembanding TL dokumen "
-        "(lihat halaman Evaluasi Detail › LoRA untuk provenance lengkap)."
+        f"namun turun pada Flip (<b>{fmt_pct(kl_flip['Accuracy'])}</b>)."
         "</div>",
         unsafe_allow_html=True,
     )

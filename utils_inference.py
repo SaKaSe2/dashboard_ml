@@ -111,7 +111,7 @@ def _download_single_drive_file(fid, dest_path, retries=2, min_bytes=1024):
     try:
         import gdown
         dest_path.parent.mkdir(parents=True, exist_ok=True)
-        out = gdown.download(id=fid, output=str(dest_path), quiet=True, fuzzy=True)
+        out = gdown.download(id=fid, output=str(dest_path), quiet=True)
         if out and dest_path.exists() and dest_path.stat().st_size >= min_bytes:
             head_l = dest_path.read_bytes()[:128].lstrip().lower()
             if not (head_l.startswith(b"<!doctype html") or head_l.startswith(b"<html")):
@@ -693,6 +693,48 @@ def scan_model_variants(model_dir):
     return status
 
 
+def _strip_unknown_keras_keys(obj):
+    """Hapus field config Keras versi baru (mis. quantization_config) agar kompatibel lintas versi."""
+    if isinstance(obj, dict):
+        obj.pop("quantization_config", None)
+        for val in obj.values():
+            _strip_unknown_keras_keys(val)
+    elif isinstance(obj, list):
+        for val in obj:
+            _strip_unknown_keras_keys(val)
+    return obj
+
+
+def _load_keras_model_compat(model_path):
+    """Muat file .keras dengan fallback pembersihan config jika disimpan oleh versi Keras lebih baru."""
+    import tempfile
+    import zipfile
+    import tensorflow as tf
+
+    try:
+        return tf.keras.models.load_model(model_path, compile=False)
+    except TypeError:
+        with zipfile.ZipFile(model_path, "r") as zf:
+            if "config.json" not in zf.namelist():
+                raise
+            cfg = json.loads(zf.read("config.json").decode("utf-8"))
+            _strip_unknown_keras_keys(cfg)
+            with tempfile.TemporaryDirectory() as td:
+                td_p = Path(td)
+                (td_p / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
+                for name in zf.namelist():
+                    if name != "config.json":
+                        out_item = td_p / name
+                        out_item.parent.mkdir(parents=True, exist_ok=True)
+                        out_item.write_bytes(zf.read(name))
+                repacked = td_p / "compat_model.keras"
+                with zipfile.ZipFile(repacked, "w") as out_z:
+                    for item in td_p.rglob("*"):
+                        if item.is_file() and item != repacked:
+                            out_z.write(item, item.relative_to(td_p).as_posix())
+                return tf.keras.models.load_model(repacked, compile=False)
+
+
 def load_variant_bundle(model_dir, variant_id):
     """Muat satu varian Live Testing (model + statistik normalisasi) secara lazy.
 
@@ -713,9 +755,8 @@ def load_variant_bundle(model_dir, variant_id):
             if spec.get("strategy"):
                 bundle["strategy"] = spec["strategy"]
             return {"spec": spec, "model": bundle, "stats": None}
-        import tensorflow as tf
 
-        model = tf.keras.models.load_model(art, compile=False)
+        model = _load_keras_model_compat(art)
         stats = None
         if spec.get("norm_stats"):
             st_path = mdir / spec["norm_stats"]

@@ -194,7 +194,7 @@ def render_prediction_result_view(entry, img_bgr, preds, img_hash, threshold):
                 else:
                     st.error(f"{qc['status']} — {qc['tindakan']}")
 
-    act1, act2 = st.columns([1.8, 3.2])
+    act1, act2 = st.columns([1.8, 3.2], vertical_alignment="center")
     act1.button(
         "Lanjut Beri Ulasan untuk Foto Ini",
         type="primary",
@@ -458,14 +458,12 @@ def render_page_live_testing():
             df_test["display_name"] = df_test.apply(lambda r: f"{r['filename']} (Aktual: {r['target']})", axis=1)
             options_t = df_test["display_name"].tolist()
             safe_idx = min(int(st.session_state["p_sample_idx"]), len(options_t) - 1)
-            c_sm1, c_sm2 = st.columns([3, 1.2])
+            c_sm1, c_sm2 = st.columns([3, 1.2], vertical_alignment="bottom")
             picked = c_sm1.selectbox("Pilih Sampel dari 101 Data Uji", options_t, index=safe_idx)
             st.session_state["p_sample_idx"] = options_t.index(picked)
             row_t = df_test.iloc[st.session_state["p_sample_idx"]]
 
             with c_sm2:
-                st.write("")
-                st.write("")
                 run_sample_btn = st.button("Uji & Simpan Sampel Ini", type="primary", width="stretch")
 
             img_t = read_bgr(row_t["path"])
@@ -504,15 +502,13 @@ def render_page_live_testing():
         ])
         st.dataframe(hist_df, width="stretch", hide_index=True)
 
-        hc1, hc2, hc3 = st.columns([2.6, 1.2, 1.2])
+        hc1, hc2, hc3 = st.columns([2.6, 1.2, 1.2], vertical_alignment="bottom")
         hist_labels = [f"{it['filename']} ({it['source']} · {it['primary_pred']} {it['primary_conf']*100:.0f}%)" for it in hist]
         active_idx = next((i for i, it in enumerate(hist) if it["id"] == st.session_state["p_active_live_id"]), 0)
         picked_h = hc1.selectbox("Buka Foto dari Cache", hist_labels, index=active_idx)
         chosen_entry = hist[hist_labels.index(picked_h)]
 
         with hc2:
-            st.write("")
-            st.write("")
             st.button(
                 "Buka Foto Ini",
                 width="stretch",
@@ -520,8 +516,6 @@ def render_page_live_testing():
                 args=(chosen_entry["id"],),
             )
         with hc3:
-            st.write("")
-            st.write("")
             if st.button("Bersihkan Cache", width="stretch"):
                 clear_live_cache_history(MODEL_DIR)
                 st.session_state["live_history"] = []

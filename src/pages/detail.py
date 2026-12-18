@@ -47,7 +47,7 @@ def render_page_detail():
 
     # --- TAB 1: KLASIK ---
     with tab_k:
-        col_sel1, col_sel2 = st.columns([2, 1])
+        col_sel1, col_sel2 = st.columns([2, 1], vertical_alignment="bottom")
         ds_k = col_sel1.selectbox("Skema Dataset (Klasik)", ds_list, index=safe_index(ds_list, st.session_state["p_det_k_ds"]))
         norm_k = col_sel2.toggle("Normalisasi Confusion Matrix (%)", value=st.session_state["p_det_k_norm"])
         st.session_state["p_det_k_ds"] = ds_k
@@ -115,7 +115,7 @@ def render_page_detail():
 
     # --- TAB 2: DEEP LEARNING (CNN) ---
     with tab_dl:
-        col_d1, col_d2 = st.columns([2, 1])
+        col_d1, col_d2 = st.columns([2, 1], vertical_alignment="bottom")
         ds_dl = col_d1.selectbox("Skema Dataset (CNN)", ds_list, index=safe_index(ds_list, st.session_state["p_det_dl_ds"]))
         norm_dl = col_d2.toggle("Normalisasi Confusion Matrix (%)", value=st.session_state["p_det_dl_norm"], key="dl_norm_tog")
         st.session_state["p_det_dl_ds"] = ds_dl
@@ -162,7 +162,7 @@ def render_page_detail():
 
     # --- TAB 3: TRANSFER LEARNING ---
     with tab_tl:
-        col_t1, col_t2 = st.columns([2, 1])
+        col_t1, col_t2 = st.columns([2, 1], vertical_alignment="bottom")
         ds_tl = col_t1.selectbox("Skema Dataset (Transfer Learning)", ds_list, index=safe_index(ds_list, st.session_state["p_det_tl_ds"]))
         norm_tl = col_t2.toggle("Normalisasi Confusion Matrix (%)", value=st.session_state["p_det_tl_norm"], key="tl_norm_tog")
         st.session_state["p_det_tl_ds"] = ds_tl
@@ -214,7 +214,7 @@ def render_page_detail():
 
     # --- TAB 4: LoRA (CNN + LoRA & TL + LoRA) ---
     with tab_lora:
-        col_l1, col_l2 = st.columns([1, 2.2])
+        col_l1, col_l2 = st.columns([1, 2.2], vertical_alignment="bottom")
         ds_lora = col_l1.selectbox(
             "Skema Dataset (LoRA)", ds_list, index=safe_index(ds_list, st.session_state["p_det_lora_ds"])
         )

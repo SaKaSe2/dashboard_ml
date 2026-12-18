@@ -356,6 +356,13 @@ span[data-baseweb="tag"] {
     border-radius: 5px !important;
 }
 
+div[data-testid="stCheckbox"] {
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    margin: 0 !important;
+}
+
 .stButton > button,
 .stDownloadButton > button,
 .stLinkButton > a,

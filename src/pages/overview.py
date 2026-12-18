@@ -182,7 +182,7 @@ def render_page_overview():
     render_section_head("Galeri Augmentasi & Simulasi Preprocessing")
     df_orig = dfs.get("Original", pd.DataFrame())
     if not df_orig.empty:
-        g1, g2 = st.columns([1, 2])
+        g1, g2 = st.columns([1, 2], vertical_alignment="bottom")
         cls_pick = g1.selectbox("Kelas Sampel", CLASS_ORDER, index=safe_index(CLASS_ORDER, st.session_state["p_eda_cls"]))
         st.session_state["p_eda_cls"] = cls_pick
         sub_orig = df_orig[df_orig["target"] == cls_pick].reset_index(drop=True)

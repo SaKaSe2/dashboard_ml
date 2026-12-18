@@ -83,7 +83,7 @@ def render_page_review_audit():
         if df_test.empty:
             st.info("Data uji lokal belum tersedia. Sinkronkan dataset atau gunakan mode Upload Baru.")
         else:
-            r1, r2, r3 = st.columns([1.2, 2.3, 1.3])
+            r1, r2, r3 = st.columns([1.2, 2.3, 1.3], vertical_alignment="bottom")
             if r1.button("Sampel Acak", width="stretch"):
                 st.session_state["p_audit_idx"] = int(np.random.randint(0, len(df_test)))
             blind_mode = r3.checkbox("Mode Blind Test", value=bool(st.session_state["p_blind_mode"]))

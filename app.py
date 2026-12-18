@@ -2135,12 +2135,6 @@ def render_page_live_testing():
                         "Model varian yang dipilih belum tersedia. Pastikan artefak model di "
                         "saved_models sudah lengkap atau klik Sinkronkan Model Drive."
                     )
-        else:
-            st.markdown(
-                '<div class="note-box">Upload 1 foto shuttlecock di atas untuk langsung melihat prediksi '
-                "kedua model pembanding, preprocessing, area fokus model, dan rekomendasi quality control.</div>",
-                unsafe_allow_html=True,
-            )
 
     # --- MODE 2: UPLOAD BATCH ---
     elif live_mode == "Upload Batch":
@@ -2268,13 +2262,8 @@ def render_page_live_testing():
                         preds, img_hash = run_predictions_cached(img_t, models_bundle, variant_ids)
                         render_prediction_result_view(existing_same, img_t, preds, img_hash, threshold)
                     else:
-                        col_pv1, col_pv2 = st.columns([1, 2])
+                        col_pv1, _ = st.columns([1, 2])
                         col_pv1.image(cv2.resize(cv2.cvtColor(img_t, cv2.COLOR_BGR2RGB), (260, 260)), caption=picked, width="stretch")
-                        col_pv2.markdown(
-                            '<div class="note-box">Klik <b>Uji & Simpan Sampel Ini</b> untuk menjalankan prediksi dan '
-                            "menyimpan sampel ke cache tanpa menimpa foto upload sebelumnya secara tidak sengaja.</div>",
-                            unsafe_allow_html=True,
-                        )
 
     # --- PANEL RIWAYAT CACHE ---
     hist = st.session_state.get("live_history", [])

@@ -96,12 +96,12 @@ LIVE_INPUT_MODES = [
     "Sampel Data Uji",
 ]
 
-LIVE_APPROACHES = list(LIVE_TEST_CATALOG.keys())
-LIVE_COMPARE_MODES = ["Bandingkan 2 Model", "Satu Model"]
+LIVE_APPROACHES = ["Semua Pendekatan"] + list(LIVE_TEST_CATALOG.keys())
+LIVE_COMPARE_MODES = ["Semua Model", "Satu Model"]
 LIVE_VARIANT_OPTIONS = [v["full_label"] for v in LIVE_TEST_VARIANTS]
 LIVE_LABEL_TO_ID = {v["full_label"]: v["variant_id"] for v in LIVE_TEST_VARIANTS}
 LIVE_ID_TO_LABEL = {v["variant_id"]: v["full_label"] for v in LIVE_TEST_VARIANTS}
-LIVE_DEFAULT_VARIANT = LIVE_TEST_CATALOG[LIVE_APPROACHES[0]][0]["variant_id"]
+LIVE_DEFAULT_VARIANT = LIVE_TEST_CATALOG[list(LIVE_TEST_CATALOG.keys())[0]][0]["variant_id"]
 
 # Pemetaan nama model pada entri cache lama (sebelum katalog 8 varian) ke variant_id.
 LEGACY_MODEL_TO_VARIANT = {
@@ -118,7 +118,7 @@ REVIEW_SOURCES = [
 
 CUSTOM_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
     --bg: #09090B;
@@ -143,32 +143,32 @@ html, body, [class*="css"], .stApp {
 }
 
 .block-container {
-    padding-top: 2rem;
+    padding-top: 2.9rem;
     padding-bottom: 3.5rem;
     max-width: 1260px;
 }
 
-/* Top header bar menyatu dengan background carbon */
+/* Top header bar menyatu tanpa memotong konten */
 header[data-testid="stHeader"] {
-    background-color: rgba(9, 9, 11, 0.88) !important;
+    background-color: rgba(9, 9, 11, 0.9) !important;
     backdrop-filter: blur(8px);
 }
 
-/* Sidebar minimalis tanpa kotak menumpuk */
+/* Sidebar datar dan rapi */
 section[data-testid="stSidebar"] {
     background-color: var(--sidebar) !important;
     border-right: 1px solid var(--border);
 }
 section[data-testid="stSidebar"] .block-container {
-    padding-top: 1.4rem;
+    padding-top: 1.5rem;
     padding-left: 1rem;
     padding-right: 1rem;
 }
 
 .sb-brand {
-    padding: 0 0.35rem 1rem 0.35rem;
+    padding: 0 0.35rem 0.9rem 0.35rem;
     border-bottom: 1px solid var(--border);
-    margin-bottom: 1rem;
+    margin-bottom: 0.9rem;
 }
 .sb-title {
     font-size: 0.98rem;
@@ -177,30 +177,30 @@ section[data-testid="stSidebar"] .block-container {
     color: var(--fg);
 }
 .sb-meta {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     color: var(--fg-subtle);
-    margin-top: 0.25rem;
+    margin-top: 0.2rem;
+    font-variant-numeric: tabular-nums;
 }
 .sb-section-label {
-    font-size: 0.7rem;
-    font-weight: 500;
+    font-size: 0.68rem;
+    font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--fg-subtle);
     padding: 0 0.35rem;
-    margin-bottom: 0.45rem;
+    margin-bottom: 0.4rem;
 }
 
 /* Navigasi sidebar bersih tanpa lingkaran radio */
 section[data-testid="stSidebar"] div[role="radiogroup"] {
-    gap: 0.15rem;
+    gap: 0.12rem;
 }
 section[data-testid="stSidebar"] div[role="radiogroup"] label {
     background: transparent !important;
     border: none !important;
     border-radius: 6px;
-    padding: 0.48rem 0.65rem !important;
+    padding: 0.46rem 0.65rem !important;
     margin-bottom: 0 !important;
     transition: background-color 0.12s ease;
 }
@@ -227,8 +227,8 @@ section[data-testid="stSidebar"] label[data-baseweb="radio"] > div:first-child {
 }
 
 .sb-footer {
-    margin-top: 1.4rem;
-    padding-top: 1rem;
+    margin-top: 1.3rem;
+    padding-top: 0.9rem;
     border-top: 1px solid var(--border);
     font-size: 0.78rem;
 }
@@ -240,8 +240,9 @@ section[data-testid="stSidebar"] label[data-baseweb="radio"] > div:first-child {
     color: var(--fg-subtle);
 }
 .sb-stat-val {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 0.76rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
     color: var(--fg-muted);
 }
 .dot {
@@ -256,128 +257,135 @@ section[data-testid="stSidebar"] label[data-baseweb="radio"] > div:first-child {
 .dot-amber { background-color: var(--amber); }
 .dot-zinc  { background-color: #52525B; }
 
-/* Page Header editorial tanpa kotak/gradien */
+/* Page Header menyatu */
 .pg-head {
-    padding-bottom: 1.15rem;
+    padding-bottom: 1rem;
     border-bottom: 1px solid var(--border);
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.25rem;
 }
 .pg-crumb {
-    font-family: 'IBM Plex Mono', monospace;
     font-size: 0.73rem;
+    font-weight: 500;
     color: var(--fg-subtle);
-    margin-bottom: 0.4rem;
+    margin-bottom: 0.35rem;
 }
 .pg-title {
-    font-size: 1.55rem;
+    font-size: 1.5rem;
     font-weight: 600;
-    letter-spacing: -0.028em;
+    letter-spacing: -0.025em;
     color: var(--fg);
     margin: 0;
     line-height: 1.25;
 }
 .pg-desc {
-    font-size: 0.88rem;
+    font-size: 0.87rem;
     color: var(--fg-muted);
-    margin-top: 0.4rem;
-    line-height: 1.55;
-    max-width: 820px;
+    margin-top: 0.35rem;
+    line-height: 1.5;
+    max-width: 780px;
 }
 
-/* Flat Metric Card (Vercel / Linear style — tanpa border neon & tanpa pill) */
-.stat-card {
+/* Strip metrik menyatu (satu kontainer tanpa kotak-kotak terpisah) */
+.stat-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     background-color: var(--surface);
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 0.95rem 1.05rem;
-    height: 100%;
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+}
+.stat-cell {
+    padding: 0.9rem 1.05rem;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.stat-cell:last-child {
+    border-right: none;
 }
 .stat-label {
-    font-size: 0.76rem;
+    font-size: 0.75rem;
     font-weight: 500;
     color: var(--fg-subtle);
-    margin-bottom: 0.45rem;
+    margin-bottom: 0.35rem;
 }
 .stat-value {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 1.38rem;
+    font-size: 1.32rem;
     font-weight: 600;
     letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
     color: var(--fg);
-    white-space: nowrap;
     line-height: 1.2;
 }
 .stat-note {
-    font-size: 0.76rem;
+    font-size: 0.75rem;
     color: var(--fg-muted);
-    margin-top: 0.45rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    margin-top: 0.4rem;
+    line-height: 1.35;
 }
 
-/* Section Heading sederhana */
+/* Section Heading sederhana dengan garis pemisah tipis */
 .sec-head {
-    font-size: 0.98rem;
+    font-size: 0.95rem;
     font-weight: 600;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
     color: var(--fg);
-    margin-top: 1.75rem;
-    margin-bottom: 0.8rem;
+    padding-top: 0.35rem;
+    margin-top: 1.35rem;
+    margin-bottom: 0.7rem;
 }
 
-/* Callout halus tanpa aksen neon */
+/* Catatan tipis tanpa kotak penuh */
 .note-box {
-    background-color: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 0.85rem 1.05rem;
+    border-left: 2px solid var(--border-strong);
+    padding: 0.35rem 0 0.35rem 0.85rem;
     color: var(--fg-muted);
-    font-size: 0.86rem;
-    line-height: 1.6;
-    margin-bottom: 1rem;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    margin: 0.65rem 0 1rem 0;
 }
 .note-box b {
     color: var(--fg);
     font-weight: 600;
 }
 
-/* Kartu hasil prediksi bersih dengan indikator dot warna kelas */
+/* Kartu hasil prediksi datar & seragam */
 .res-card {
     background-color: var(--surface);
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 0.95rem 1.05rem;
-    margin-bottom: 0.65rem;
+    padding: 0.9rem 1rem;
+    margin-bottom: 0.55rem;
 }
 .res-model {
-    font-size: 0.74rem;
+    font-size: 0.75rem;
     font-weight: 500;
     color: var(--fg-subtle);
 }
 .res-label {
-    font-size: 1.32rem;
+    font-size: 1.25rem;
     font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--fg);
     margin: 0.25rem 0 0.2rem 0;
 }
 .res-meta {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 0.78rem;
+    font-size: 0.77rem;
+    font-variant-numeric: tabular-nums;
     color: var(--fg-muted);
 }
 .res-badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem;
-    margin: 0.35rem 0 0.4rem 0;
+    gap: 0.3rem;
+    margin: 0.35rem 0 0.35rem 0;
 }
 .res-badge {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 0.67rem;
+    font-size: 0.68rem;
     font-weight: 500;
-    padding: 0.12rem 0.45rem;
+    padding: 0.1rem 0.42rem;
     border-radius: 4px;
     border: 1px solid var(--border-strong);
     color: var(--fg);
@@ -393,17 +401,22 @@ section[data-testid="stSidebar"] label[data-baseweb="radio"] > div:first-child {
     color: #FDE68A;
 }
 
+/* Sejajarkan seluruh baris kontrol horizontal */
+div[data-testid="stHorizontalBlock"] {
+    align-items: flex-end;
+}
+
 /* Segmented radio horizontal */
 div[data-testid="stRadio"] > div[role="radiogroup"][aria-orientation="horizontal"] {
     background-color: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 0.25rem 0.35rem;
-    gap: 0.25rem;
+    border-radius: 7px;
+    padding: 0.2rem 0.3rem;
+    gap: 0.2rem;
 }
 div[data-testid="stRadio"] > div[role="radiogroup"][aria-orientation="horizontal"] label {
-    border-radius: 6px;
-    padding: 0.35rem 0.7rem !important;
+    border-radius: 5px;
+    padding: 0.32rem 0.7rem !important;
 }
 div[data-testid="stRadio"] > div[role="radiogroup"][aria-orientation="horizontal"] label:has(input:checked) {
     background-color: #27272A !important;
@@ -423,17 +436,17 @@ div[data-testid="stRadio"] > div[role="radiogroup"][aria-orientation="horizontal
     margin: 0 !important;
 }
 
-/* Native widgets styling (Shadcn / Zinc dark) */
+/* Native widgets */
 .stTabs [data-baseweb="tab-list"] {
     gap: 0.25rem;
     border-bottom: 1px solid var(--border);
 }
 .stTabs [data-baseweb="tab"] {
     background: transparent !important;
-    padding: 0.5rem 0.95rem;
+    padding: 0.48rem 0.9rem;
     color: var(--fg-subtle);
     font-weight: 500;
-    font-size: 0.87rem;
+    font-size: 0.86rem;
 }
 .stTabs [aria-selected="true"] {
     color: var(--fg) !important;
@@ -443,14 +456,6 @@ div[data-testid="stRadio"] > div[role="radiogroup"][aria-orientation="horizontal
     background-color: #F4F4F5 !important;
     height: 2px !important;
 }
-div[data-testid="stPlotlyChart"] {
-    background-color: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    overflow: hidden;
-    padding: 0.25rem;
-}
-
 div[data-testid="stExpander"] {
     background-color: var(--surface);
     border: 1px solid var(--border) !important;
@@ -460,7 +465,7 @@ div[data-testid="stForm"] {
     background-color: var(--surface);
     border: 1px solid var(--border) !important;
     border-radius: 8px !important;
-    padding: 1.05rem 1.15rem !important;
+    padding: 1rem 1.1rem !important;
 }
 div[data-testid="stDataFrame"] {
     border: 1px solid var(--border);
@@ -468,7 +473,6 @@ div[data-testid="stDataFrame"] {
     overflow: hidden;
 }
 
-/* Multiselect tag neutral zinc (tidak biru neon / tidak merah) */
 span[data-baseweb="tag"] {
     background-color: #27272A !important;
     border: 1px solid #3F3F46 !important;
@@ -476,7 +480,6 @@ span[data-baseweb="tag"] {
     border-radius: 5px !important;
 }
 
-/* Primary button putih crisp ala Vercel / Shadcn (termasuk tombol submit form) */
 .stButton > button,
 .stDownloadButton > button,
 .stLinkButton > a,
@@ -535,18 +538,20 @@ def render_page_header(crumb, title, description):
     )
 
 
-def render_stat_card(col, label, value, note, dot_color=None):
-    dot_html = f'<span class="dot dot-{dot_color}"></span>' if dot_color else ""
-    col.markdown(
-        f"""
-        <div class="stat-card">
-            <div class="stat-label">{html.escape(label)}</div>
-            <div class="stat-value">{html.escape(str(value))}</div>
-            <div class="stat-note">{dot_html}{html.escape(str(note))}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+def render_stat_strip(items):
+    """Render strip metrik menyatu dalam satu kontainer berpemisah vertikal tipis."""
+    cells_html = []
+    for item in items:
+        dot_color = item.get("dot")
+        dot_html = f'<span class="dot dot-{dot_color}"></span>' if dot_color else ""
+        cells_html.append(
+            f'<div class="stat-cell">'
+            f'<div class="stat-label">{html.escape(str(item["label"]))}</div>'
+            f'<div class="stat-value">{html.escape(str(item["value"]))}</div>'
+            f'<div class="stat-note">{dot_html}{html.escape(str(item["note"]))}</div>'
+            f"</div>"
+        )
+    st.markdown(f'<div class="stat-strip">{"".join(cells_html)}</div>', unsafe_allow_html=True)
 
 
 def fmt_pct(value, digits=2):
@@ -653,8 +658,8 @@ def init_persistent_state():
         "p_blur_k": 3,
         "p_canny_lo": 0.66,
         "p_canny_hi": 1.33,
-        "p_bench_ds": "Semua",
-        "p_bench_apps": list(APPROACH_ORDER),
+        "p_bench_app": "Semua Pendekatan",
+        "p_bench_variant": "Semua Varian",
         "p_bench_metric": "Accuracy",
         "p_det_k_ds": "Original",
         "p_det_k_norm": False,
@@ -852,7 +857,7 @@ def make_cm_heatmap(cm_matrix, title, normalize=False):
             y=CM_LABELS,
             text=text_vals,
             texttemplate="%{text}",
-            textfont={"size": 14, "family": "IBM Plex Mono, monospace"},
+            textfont={"size": 14, "family": "Inter, sans-serif"},
             colorscale=colorscale,
             zmin=0,
             zmax=zmax,
@@ -886,7 +891,13 @@ def make_learning_curve_fig(history_dict, title_prefix):
 
 
 def resolve_variant_ids(approach, compare_mode, single_variant_id):
-    """Tentukan daftar variant_id yang dijalankan Live Testing (2 model bersamaan atau 1 model)."""
+    """Tentukan daftar variant_id yang dijalankan Live Testing (semua model atau satu model)."""
+    if approach == "Semua Pendekatan":
+        if compare_mode == "Satu Model":
+            all_ids = [v["variant_id"] for v in LIVE_TEST_VARIANTS]
+            return [single_variant_id if single_variant_id in all_ids else all_ids[0]]
+        return [v["variant_id"] for v in LIVE_TEST_VARIANTS]
+
     variants = LIVE_TEST_CATALOG.get(approach, [])
     if not variants:
         return []
@@ -993,34 +1004,38 @@ def save_review_record(record):
 def render_page_overview():
     render_page_header(
         "Shuttlecock QC / Ringkasan",
-        "Ringkasan Proyek & Eksplorasi Dataset",
-        "Klasifikasi kelayakan fisik shuttlecock bulutangkis menggunakan pengolahan citra digital "
-        "dan perbandingan empat pendekatan: Klasik (SVM), Deep Learning (Custom CNN), "
-        "Transfer Learning, serta LoRA (Low-Rank Adaptation).",
+        "Ringkasan & Eksplorasi Dataset",
+        "Klasifikasi kelayakan fisik shuttlecock pada 3 versi dataset (Original, Flip, Rotate).",
     )
 
-    k1, k2, k3, k4 = st.columns(4)
     eda = EDA_SUMMARY
     kelas = eda["classes_count"]
     df_bench = get_benchmark_df()
     best_overall = df_bench.sort_values("Accuracy", ascending=False).iloc[0]
-    render_stat_card(
-        k1, "Dataset per Versi", f'{eda["total_images"]} citra',
-        f'{eda["total_images"] * 3} total (Ori, Flip, Rotate)',
-    )
-    render_stat_card(
-        k2, "Keseimbangan Kelas",
-        f'{kelas["Layak"]} / {kelas["Cukup Layak"]} / {kelas["Tidak Layak"]}',
-        "Layak, Cukup, Tidak Layak", "green",
-    )
-    render_stat_card(
-        k3, "Split Train / Test", f'{eda["train_count"]} / {eda["test_count"]}',
-        f'Stratified {int(eda["train_ratio"] * 100)}:{int(eda["test_ratio"] * 100)} (SEED 42)',
-    )
-    render_stat_card(
-        k4, "Akurasi Tertinggi", fmt_pct(best_overall["Accuracy"]),
-        f'{best_overall["Model Terbaik"]} ({best_overall["Dataset"]})', "green",
-    )
+    render_stat_strip([
+        {
+            "label": "Dataset per Versi",
+            "value": f'{eda["total_images"]} citra',
+            "note": f'{eda["total_images"] * 3} total (Ori, Flip, Rotate)',
+        },
+        {
+            "label": "Distribusi Kelas",
+            "value": f'{kelas["Layak"]} / {kelas["Cukup Layak"]} / {kelas["Tidak Layak"]}',
+            "note": "Layak / Cukup / Tidak Layak",
+            "dot": "green",
+        },
+        {
+            "label": "Split Train / Test",
+            "value": f'{eda["train_count"]} / {eda["test_count"]}',
+            "note": f'Stratified {int(eda["train_ratio"] * 100)}:{int(eda["test_ratio"] * 100)} (SEED 42)',
+        },
+        {
+            "label": "Akurasi Tertinggi",
+            "value": fmt_pct(best_overall["Accuracy"]),
+            "note": f'{best_overall["Model Terbaik"]} ({best_overall["Dataset"]})',
+            "dot": "green",
+        },
+    ])
 
     render_section_head("Status Dataset Google Drive")
     dfs = get_cached_dataset(str(DATA_DIR))
@@ -1226,109 +1241,209 @@ def _radar_specificity(approach, dataset):
     return float(compute_per_class_metrics(cm_mat)["Specificity"].mean())
 
 
+def _get_approach_variant_df(approach):
+    """Susun DataFrame seluruh varian model pada satu pendekatan melintasi 3 skema dataset."""
+    rows = []
+    if approach == "Klasik (SVM)":
+        for ds in ("Original", "Flip", "Rotate"):
+            for r in KLASIK_TABLES[ds]:
+                rows.append({
+                    "Dataset": ds,
+                    "Varian": f"{r['Filter']} + {r['Strategi']}",
+                    "Konfigurasi": f"{r['Kernel'].upper()} C={r['Best C']} · PCA {r['PCA Comps']}",
+                    "Accuracy": r["Accuracy"],
+                    "Precision (macro)": r["Precision (macro)"],
+                    "Recall (macro)": r["Recall (macro)"],
+                    "F1 (macro)": r["F1 (macro)"],
+                    "Waktu (s)": r["Waktu (s)"],
+                })
+    elif approach == "Deep Learning (CNN)":
+        for ds in ("Original", "Flip", "Rotate"):
+            for r in DL_TABLES[ds]:
+                short_cfg = r["Konfigurasi"].split(" (")[0]
+                rows.append({
+                    "Dataset": ds,
+                    "Varian": short_cfg,
+                    "Konfigurasi": f"{r['Optimizer']} LR={r['Learning Rate']} BS={r['Batch Size']}",
+                    "Accuracy": r["Accuracy"],
+                    "Precision (macro)": r["Precision (macro)"],
+                    "Recall (macro)": r["Recall (macro)"],
+                    "F1 (macro)": r["F1 (macro)"],
+                    "Waktu (s)": r["Waktu (s)"],
+                })
+    elif approach == "Transfer Learning":
+        for ds in ("Original", "Flip", "Rotate"):
+            for r in TL_TABLES[ds]:
+                rows.append({
+                    "Dataset": ds,
+                    "Varian": r["Arsitektur"],
+                    "Konfigurasi": f"{r['Optimizer']} LR={r['Learning Rate']} Drop={r['Dropout']}",
+                    "Accuracy": r["Accuracy"],
+                    "Precision (macro)": r["Precision (macro)"],
+                    "Recall (macro)": r["Recall (macro)"],
+                    "F1 (macro)": r["F1 (macro)"],
+                    "Waktu (s)": r["Waktu (s)"],
+                })
+    else:
+        for ds in ("Original", "Flip", "Rotate"):
+            for r in LORA_CNN_TABLES[ds]:
+                rows.append({
+                    "Dataset": ds,
+                    "Varian": "CNN + LoRA",
+                    "Konfigurasi": r["Basis"],
+                    "Accuracy": r["Accuracy"],
+                    "Precision (macro)": r["Precision (macro)"],
+                    "Recall (macro)": r["Recall (macro)"],
+                    "F1 (macro)": r["F1 (macro)"],
+                    "Waktu (s)": r["Waktu (s)"],
+                })
+            for r in LORA_TL_TABLES[ds]:
+                rows.append({
+                    "Dataset": ds,
+                    "Varian": f"{r['Arsitektur']} + LoRA",
+                    "Konfigurasi": f"r=8 alpha=16 · Epoch {r['Best Epoch']}",
+                    "Accuracy": r["Accuracy"],
+                    "Precision (macro)": r["Precision (macro)"],
+                    "Recall (macro)": r["Recall (macro)"],
+                    "F1 (macro)": r["F1 (macro)"],
+                    "Waktu (s)": r["Waktu (s)"],
+                })
+    df_out = pd.DataFrame(rows)
+    if not df_out.empty:
+        df_out["Dataset"] = pd.Categorical(df_out["Dataset"], categories=["Original", "Flip", "Rotate"], ordered=True)
+    return df_out
+
+
 def render_page_benchmark():
     render_page_header(
         "Shuttlecock QC / Perbandingan Model",
-        "Perbandingan Performa Antar Pendekatan",
-        "Evaluasi komparatif empat pendekatan: Klasik (SVM), Deep Learning (Custom CNN), "
-        "Transfer Learning, dan LoRA pada 101 data uji Original murni lintas tiga skema pelatihan.",
+        "Perbandingan Performa Model",
+        "Perbandingan seluruh pendekatan dan varian pada 101 data uji Original lintas 3 dataset (Original, Flip, Rotate).",
     )
     df_bench = get_benchmark_df()
 
-    w1, w2, w3, w4 = st.columns(4)
     best_all = df_bench.sort_values("Accuracy", ascending=False).iloc[0]
     best_tl = pick_benchmark(df_bench, "Transfer Learning")
     best_lora = pick_benchmark(df_bench, "LoRA")
     fastest_kl = df_bench[df_bench["Pendekatan"] == "Klasik (SVM)"].sort_values("Waktu (s)").iloc[0]
-    render_stat_card(
-        w1, "Tertinggi Keseluruhan", fmt_pct(best_all["Accuracy"]),
-        f'{best_all["Model Terbaik"]} · {best_all["Dataset"]}', "green",
-    )
-    render_stat_card(
-        w2, "Terbaik Transfer Learning", fmt_pct(best_tl["Accuracy"]),
-        f'{best_tl["Model Terbaik"]} · {best_tl["Dataset"]}', "amber",
-    )
-    render_stat_card(
-        w3, "Terbaik LoRA", fmt_pct(best_lora["Accuracy"]),
-        f'{best_lora["Model Terbaik"]} · {best_lora["Dataset"]}', "green",
-    )
-    render_stat_card(
-        w4, "Klasik Tercepat", fmt_pct(fastest_kl["Accuracy"]),
-        f'{fastest_kl["Model Terbaik"]} · {fmt_seconds(fastest_kl["Waktu (s)"])} detik', "zinc",
-    )
+    render_stat_strip([
+        {
+            "label": "Tertinggi Keseluruhan",
+            "value": fmt_pct(best_all["Accuracy"]),
+            "note": f'{best_all["Model Terbaik"]} ({best_all["Dataset"]})',
+            "dot": "green",
+        },
+        {
+            "label": "Terbaik Transfer Learning",
+            "value": fmt_pct(best_tl["Accuracy"]),
+            "note": f'{best_tl["Model Terbaik"]} ({best_tl["Dataset"]})',
+            "dot": "amber",
+        },
+        {
+            "label": "Terbaik LoRA",
+            "value": fmt_pct(best_lora["Accuracy"]),
+            "note": f'{best_lora["Model Terbaik"]} ({best_lora["Dataset"]})',
+            "dot": "green",
+        },
+        {
+            "label": "Klasik Tercepat",
+            "value": fmt_pct(fastest_kl["Accuracy"]),
+            "note": f'{fastest_kl["Model Terbaik"]} · {fmt_seconds(fastest_kl["Waktu (s)"])} dtk',
+            "dot": "zinc",
+        },
+    ])
 
-    st.write("")
-    ds_opts = ["Semua", "Original", "Flip", "Rotate"]
+    app_opts = ["Semua Pendekatan"] + list(APPROACH_ORDER)
     met_opts = ["Accuracy", "Precision (macro)", "Recall (macro)", "F1 (macro)"]
-    app_opts = list(APPROACH_ORDER)
 
-    f1, f2, f3 = st.columns(3)
-    ds_filter = f1.selectbox("Skema Dataset", ds_opts, index=safe_index(ds_opts, st.session_state["p_bench_ds"]))
-    app_filter = f2.multiselect("Pendekatan", app_opts, default=st.session_state["p_bench_apps"])
+    f1, f2, f3 = st.columns([1.2, 1.3, 1.0])
+    app_pick = f1.selectbox("Pendekatan", app_opts, index=safe_index(app_opts, st.session_state["p_bench_app"]))
+    st.session_state["p_bench_app"] = app_pick
+
+    if app_pick == "Semua Pendekatan":
+        f2.selectbox("Varian / Model", ["Semua Pendekatan (Terbaik per Skema)"], disabled=True)
+        var_pick = "Semua Varian"
+    else:
+        df_sub_all = _get_approach_variant_df(app_pick)
+        var_opts = ["Semua Varian"] + list(dict.fromkeys(df_sub_all["Varian"].tolist()))
+        var_pick = f2.selectbox("Varian / Model", var_opts, index=safe_index(var_opts, st.session_state["p_bench_variant"]))
+        st.session_state["p_bench_variant"] = var_pick
+
     metric_focus = f3.selectbox("Metrik Fokus", met_opts, index=safe_index(met_opts, st.session_state["p_bench_metric"]))
-
-    st.session_state["p_bench_ds"] = ds_filter
-    st.session_state["p_bench_apps"] = app_filter or app_opts
     st.session_state["p_bench_metric"] = metric_focus
 
-    df_view = df_bench[df_bench["Pendekatan"].isin(st.session_state["p_bench_apps"])].copy()
-    if ds_filter != "Semua":
-        df_view = df_view[df_view["Dataset"] == ds_filter]
+    if app_pick == "Semua Pendekatan":
+        df_view = df_bench.copy()
+        df_view["Dataset"] = pd.Categorical(df_view["Dataset"], categories=["Original", "Flip", "Rotate"], ordered=True)
+        render_section_head("Rekapitulasi 4 Pendekatan × 3 Dataset (n = 101)")
+        st.dataframe(df_view.sort_values(metric_focus, ascending=False), width="stretch", hide_index=True)
 
-    render_section_head("Rekapitulasi Performa (Data Uji Original, n = 101)")
-    st.dataframe(df_view.sort_values(metric_focus, ascending=False), width="stretch", hide_index=True)
-
-    render_section_head("Visualisasi Komparasi")
-    c1, c2 = st.columns(2)
-    with c1:
-        if ds_filter == "Semua":
+        render_section_head("Perbandingan Lintas 3 Dataset")
+        c1, c2 = st.columns(2)
+        with c1:
             fig_bar = px.bar(
-                df_view,
+                df_view.sort_values("Dataset"),
                 x="Dataset",
                 y=metric_focus,
                 color="Pendekatan",
                 barmode="group",
-                text=df_view[metric_focus].map(lambda v: f"{v:.3f}"),
+                text=df_view.sort_values("Dataset")[metric_focus].map(lambda v: f"{v:.3f}"),
                 title=f"{metric_focus} per Skema Dataset",
                 color_discrete_map=COLOR_MAP,
             )
-        else:
-            melt_df = df_view.melt(
-                id_vars=["Pendekatan", "Model Terbaik"],
-                value_vars=["Accuracy", "Precision (macro)", "Recall (macro)", "F1 (macro)"],
-                var_name="Metrik",
-                value_name="Skor",
-            )
-            fig_bar = px.bar(
-                melt_df,
-                x="Metrik",
-                y="Skor",
+            fig_bar.update_traces(textposition="outside")
+            fig_bar.update_layout(yaxis_range=[0, 1.0])
+            st.plotly_chart(apply_chart_theme(fig_bar, height=370), width="stretch")
+
+        with c2:
+            df_line = df_view.sort_values("Dataset")
+            fig_line = px.line(
+                df_line,
+                x="Dataset",
+                y=metric_focus,
                 color="Pendekatan",
-                barmode="group",
-                text=melt_df["Skor"].map(lambda v: f"{v:.3f}"),
-                title=f"Empat Metrik Utama — Skema {ds_filter}",
+                markers=True,
+                title=f"Tren {metric_focus} Lintas Dataset",
                 color_discrete_map=COLOR_MAP,
             )
-        fig_bar.update_traces(textposition="outside")
-        fig_bar.update_layout(yaxis_range=[0, 1.0])
-        st.plotly_chart(apply_chart_theme(fig_bar, height=370), width="stretch")
+            fig_line.update_traces(line={"width": 2.4}, marker={"size": 8})
+            fig_line.update_layout(yaxis_range=[0.42, 0.88])
+            st.plotly_chart(apply_chart_theme(fig_line, height=370), width="stretch")
+    else:
+        df_var = _get_approach_variant_df(app_pick)
+        if var_pick != "Semua Varian":
+            df_var = df_var[df_var["Varian"] == var_pick].copy()
 
-    with c2:
-        df_line = df_bench[df_bench["Pendekatan"].isin(st.session_state["p_bench_apps"])].copy()
-        df_line["Dataset"] = pd.Categorical(df_line["Dataset"], categories=["Original", "Flip", "Rotate"], ordered=True)
-        df_line = df_line.sort_values("Dataset")
-        fig_line = px.line(
-            df_line,
-            x="Dataset",
-            y=metric_focus,
-            color="Pendekatan",
-            markers=True,
-            title=f"Pengaruh Augmentasi terhadap {metric_focus}",
-            color_discrete_map=COLOR_MAP,
-        )
-        fig_line.update_traces(line={"width": 2.5}, marker={"size": 8})
-        fig_line.update_layout(yaxis_range=[0.42, 0.88])
-        st.plotly_chart(apply_chart_theme(fig_line, height=370), width="stretch")
+        render_section_head(f"Performa Varian {app_pick} pada 3 Dataset (n = 101)")
+        st.dataframe(df_var.sort_values(["Dataset", metric_focus], ascending=[True, False]), width="stretch", hide_index=True)
+
+        c1, c2 = st.columns(2)
+        with c1:
+            fig_bar = px.bar(
+                df_var.sort_values("Dataset"),
+                x="Dataset",
+                y=metric_focus,
+                color="Varian",
+                barmode="group",
+                text=df_var.sort_values("Dataset")[metric_focus].map(lambda v: f"{v:.3f}"),
+                title=f"{metric_focus} — {app_pick} (Original, Flip, Rotate)",
+            )
+            fig_bar.update_traces(textposition="outside")
+            fig_bar.update_layout(yaxis_range=[0, 1.0])
+            st.plotly_chart(apply_chart_theme(fig_bar, height=370), width="stretch")
+
+        with c2:
+            fig_line = px.line(
+                df_var.sort_values("Dataset"),
+                x="Dataset",
+                y=metric_focus,
+                color="Varian",
+                markers=True,
+                title=f"Konsistensi Varian Lintas Dataset — {app_pick}",
+            )
+            fig_line.update_traces(line={"width": 2.4}, marker={"size": 8})
+            fig_line.update_layout(yaxis_range=[0.42, 0.88])
+            st.plotly_chart(apply_chart_theme(fig_line, height=370), width="stretch")
 
     c3, c4 = st.columns(2)
     with c3:
@@ -1769,20 +1884,14 @@ def render_prediction_result_view(entry, img_bgr, preds, img_hash, threshold):
 
     render_section_head("Hasil Prediksi & Rekomendasi Quality Control")
 
-    # Badge Akurasi Uji Terbaik: bandingkan akurasi benchmark antar varian se-pendekatan.
-    approach_name = None
-    for res in preds:
-        spec = get_live_variant(res.get("variant_id"))
-        if spec:
-            approach_name = spec["approach"]
-            break
+    # Badge Akurasi Uji Terbaik & Keyakinan Tertinggi dihitung dari himpunan model yang dibandingkan.
     best_acc_ids = set()
-    if approach_name:
-        approach_variants = LIVE_TEST_CATALOG.get(approach_name, [])
-        if approach_variants:
-            max_acc = max(v["accuracy"] for v in approach_variants)
-            best_acc_ids = {v["variant_id"] for v in approach_variants if v["accuracy"] == max_acc}
-    # Badge Keyakinan Tertinggi: bandingkan confidence citra yang sedang diuji (hanya bila >1 model).
+    tested_specs = [get_live_variant(p.get("variant_id")) for p in preds]
+    tested_specs = [s for s in tested_specs if s is not None]
+    if tested_specs:
+        max_acc = max(s["accuracy"] for s in tested_specs)
+        best_acc_ids = {s["variant_id"] for s in tested_specs if s["accuracy"] == max_acc}
+
     max_conf = max(float(p["confidence"]) for p in preds)
     best_conf_ids = {p.get("variant_id") for p in preds if float(p["confidence"]) == max_conf}
     show_conf_badge = len(preds) > 1
@@ -1791,87 +1900,90 @@ def render_prediction_result_view(entry, img_bgr, preds, img_hash, threshold):
         labels = [p["pred_label"] for p in preds]
         if len(set(labels)) == 1:
             st.markdown(
-                f'<div class="note-box">Kedua model <b>sepakat</b> memprediksi <b>{html.escape(labels[0])}</b> '
-                f'— model dengan confidence lebih tinggi ditandai badge <b>Keyakinan Tertinggi</b>.</div>',
+                f'<div class="note-box">Seluruh model ({len(preds)}) <b>sepakat</b> memprediksi '
+                f'<b>{html.escape(labels[0])}</b>.</div>',
                 unsafe_allow_html=True,
             )
         else:
-            detail = " vs ".join(
-                f"{html.escape(p['model'])} → <b>{html.escape(p['pred_label'])}</b> ({p['confidence'] * 100:.1f}%)"
+            detail = " · ".join(
+                f"{html.escape(p['model'])}: <b>{html.escape(p['pred_label'])}</b> ({p['confidence'] * 100:.1f}%)"
                 for p in preds
             )
             st.markdown(
-                f'<div class="note-box">Kedua model <b>berbeda prediksi</b>: {detail}. '
-                "Periksa kondisi fisik kok secara manual sebelum keputusan QC.</div>",
+                f'<div class="note-box">Prediksi model berbeda: {detail}. Periksa fisik kok sebelum keputusan QC.</div>',
                 unsafe_allow_html=True,
             )
 
     actual_label = entry.get("actual")
-    res_cols = st.columns(len(preds))
-    for idx_r, (col_r, res) in enumerate(zip(res_cols, preds)):
-        with col_r:
-            dot_c = "#22C55E" if res["pred_label"] == "Layak" else ("#EAB308" if res["pred_label"] == "Cukup Layak" else "#EF4444")
-            match_txt = ""
-            if actual_label:
-                tag = "Sesuai Aktual" if res["pred_label"] == actual_label else f"Aktual: {actual_label}"
-                match_txt = f" · {tag}"
+    cols_per_row = min(4, len(preds)) if len(preds) <= 4 else (3 if len(preds) in (5, 6) else 4)
+    for row_start in range(0, len(preds), cols_per_row):
+        row_preds = preds[row_start : row_start + cols_per_row]
+        res_cols = st.columns(cols_per_row)
+        for col_offset, res in enumerate(row_preds):
+            idx_r = row_start + col_offset
+            with res_cols[col_offset]:
+                dot_c = "#22C55E" if res["pred_label"] == "Layak" else ("#EAB308" if res["pred_label"] == "Cukup Layak" else "#EF4444")
+                match_txt = ""
+                if actual_label:
+                    tag = "Sesuai Aktual" if res["pred_label"] == actual_label else f"Aktual: {actual_label}"
+                    match_txt = f" · {tag}"
 
-            vid = res.get("variant_id")
-            spec = get_live_variant(vid)
-            badges_html = ""
-            badge_items = []
-            if vid and vid in best_acc_ids:
-                badge_items.append(("res-badge-green", "Akurasi Uji Terbaik"))
-            if show_conf_badge and vid and vid in best_conf_ids:
-                badge_items.append(("res-badge-amber", "Keyakinan Tertinggi"))
-            if badge_items:
-                badges_html = '<div class="res-badges">' + "".join(
-                    f'<span class="res-badge {cls}">{txt}</span>' for cls, txt in badge_items
-                ) + "</div>"
+                vid = res.get("variant_id")
+                spec = get_live_variant(vid)
+                badges_html = ""
+                badge_items = []
+                if vid and vid in best_acc_ids and len(preds) > 1:
+                    badge_items.append(("res-badge-green", "Akurasi Uji Terbaik"))
+                if show_conf_badge and vid and vid in best_conf_ids:
+                    badge_items.append(("res-badge-amber", "Keyakinan Tertinggi"))
+                if badge_items:
+                    badges_html = '<div class="res-badges">' + "".join(
+                        f'<span class="res-badge {cls}">{txt}</span>' for cls, txt in badge_items
+                    ) + "</div>"
 
-            acc_txt = f" · Akurasi benchmark {fmt_pct(spec['accuracy'])}" if spec else ""
-            st.markdown(
-                f"""
-                <div class="res-card">
-                    <div class="res-model">{html.escape(res['model'])}</div>
-                    {badges_html}
-                    <div class="res-label"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{dot_c};margin-right:8px;vertical-align:middle;"></span>{html.escape(res['pred_label'])}</div>
-                    <div class="res-meta">Confidence {res['confidence'] * 100:.2f}%{acc_txt}{html.escape(match_txt)}</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+                acc_txt = f" · Benchmark {fmt_pct(spec['accuracy'])}" if spec else ""
+                st.markdown(
+                    f"""
+                    <div class="res-card">
+                        <div class="res-model">{html.escape(res['model'])}</div>
+                        {badges_html}
+                        <div class="res-label"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{dot_c};margin-right:8px;vertical-align:middle;"></span>{html.escape(res['pred_label'])}</div>
+                        <div class="res-meta">Confidence {res['confidence'] * 100:.2f}%{acc_txt}{html.escape(match_txt)}</div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
 
-            prob_df = pd.DataFrame({
-                "Kelas": list(res["probs"].keys()),
-                "Probabilitas": [v * 100 for v in res["probs"].values()],
-            })
-            fig_p = px.bar(
-                prob_df,
-                x="Probabilitas",
-                y="Kelas",
-                orientation="h",
-                color="Kelas",
-                color_discrete_map=COLOR_MAP,
-                text=prob_df["Probabilitas"].map(lambda v: f"{v:.1f}%"),
-            )
-            fig_p.update_traces(textposition="outside")
-            fig_p.update_layout(xaxis_range=[0, 122], showlegend=False, title="", margin={"l": 12, "r": 32, "t": 10, "b": 22})
-            st.plotly_chart(
-                apply_chart_theme(fig_p, height=195),
-                width="stretch",
-                key=f"prob_chart_{img_hash}_{vid or idx_r}",
-            )
+                prob_df = pd.DataFrame({
+                    "Kelas": list(res["probs"].keys()),
+                    "Probabilitas": [v * 100 for v in res["probs"].values()],
+                })
+                fig_p = px.bar(
+                    prob_df,
+                    x="Probabilitas",
+                    y="Kelas",
+                    orientation="h",
+                    color="Kelas",
+                    color_discrete_map=COLOR_MAP,
+                    text=prob_df["Probabilitas"].map(lambda v: f"{v:.1f}%"),
+                )
+                fig_p.update_traces(textposition="outside")
+                fig_p.update_layout(xaxis_range=[0, 122], showlegend=False, title="", margin={"l": 12, "r": 32, "t": 10, "b": 22})
+                st.plotly_chart(
+                    apply_chart_theme(fig_p, height=185),
+                    width="stretch",
+                    key=f"prob_chart_{img_hash}_{vid or idx_r}",
+                )
 
-            qc = get_qc_recommendation(res["pred_label"], res["confidence"], threshold=threshold)
-            if qc["level"] == "success":
-                st.success(f"{qc['status']} — {qc['tindakan']}")
-            elif qc["level"] == "info":
-                st.info(f"{qc['status']} — {qc['tindakan']}")
-            elif qc["level"] == "warning":
-                st.warning(f"{qc['status']} — {qc['tindakan']}")
-            else:
-                st.error(f"{qc['status']} — {qc['tindakan']}")
+                qc = get_qc_recommendation(res["pred_label"], res["confidence"], threshold=threshold)
+                if qc["level"] == "success":
+                    st.success(f"{qc['status']} — {qc['tindakan']}")
+                elif qc["level"] == "info":
+                    st.info(f"{qc['status']} — {qc['tindakan']}")
+                elif qc["level"] == "warning":
+                    st.warning(f"{qc['status']} — {qc['tindakan']}")
+                else:
+                    st.error(f"{qc['status']} — {qc['tindakan']}")
 
     act1, act2 = st.columns([1.8, 3.2])
     act1.button(
@@ -1888,25 +2000,26 @@ def render_page_live_testing():
     render_page_header(
         "Shuttlecock QC / Live Testing",
         "Pengujian Citra Langsung",
-        "Uji citra shuttlecock lewat upload tunggal, batch massal, kamera, atau sampel uji. "
-        "Seluruh foto dan hasil prediksi otomatis masuk ke disk cache.",
+        "Uji citra shuttlecock lewat upload, kamera, atau sampel uji. Default menampilkan seluruh model aktif untuk perbandingan langsung.",
     )
     models_bundle = get_cached_models(str(MODEL_DIR))
     variant_status = scan_model_variants(str(MODEL_DIR))
 
-    s_cols = st.columns([1, 1, 1, 1, 1.15])
-    for s_col, app_name in zip(s_cols[:4], LIVE_APPROACHES):
-        variants = LIVE_TEST_CATALOG[app_name]
-        n_ok = sum(1 for v in variants if variant_status.get(v["variant_id"]))
-        val_txt = f"{n_ok}/2 Aktif" if n_ok > 0 else "Belum ada"
-        render_stat_card(
-            s_col, app_name, val_txt,
-            " vs ".join(v["label"] for v in variants),
-            "green" if n_ok == len(variants) else ("amber" if n_ok > 0 else "amber"),
-        )
-    with s_cols[4]:
-        st.write("")
-        st.write("")
+    # Strip status ketersediaan model menyatu + tombol sinkronisasi sejajar di kanan
+    bar_left, bar_right = st.columns([4.2, 1.15])
+    with bar_left:
+        strip_items = []
+        for app_name in list(LIVE_TEST_CATALOG.keys()):
+            variants = LIVE_TEST_CATALOG[app_name]
+            n_ok = sum(1 for v in variants if variant_status.get(v["variant_id"]))
+            strip_items.append({
+                "label": app_name,
+                "value": f"{n_ok}/{len(variants)} Aktif" if n_ok > 0 else "Belum ada",
+                "note": " · ".join(v["label"] for v in variants),
+                "dot": "green" if n_ok == len(variants) else "amber",
+            })
+        render_stat_strip(strip_items)
+    with bar_right:
         if st.button("Sinkronkan Model Drive", width="stretch"):
             with st.spinner("Mengunduh model dari folder Google Drive..."):
                 got = download_models_from_public_drive(MODEL_DIR, DRIVE_MODEL_FOLDER_ID)
@@ -1918,49 +2031,55 @@ def render_page_live_testing():
             else:
                 st.warning("Belum ada file model di folder Drive target.")
 
-    st.write("")
-    ctrl1, ctrl2, ctrl3 = st.columns([1.15, 1.35, 1.1])
+    ctrl1, ctrl2, ctrl3 = st.columns([1.2, 1.4, 1.0])
     approach = ctrl1.selectbox(
         "Pendekatan",
         LIVE_APPROACHES,
         index=safe_index(LIVE_APPROACHES, st.session_state["p_live_approach"]),
     )
-    compare_mode = ctrl2.radio(
-        "Mode Uji",
-        LIVE_COMPARE_MODES,
-        index=safe_index(LIVE_COMPARE_MODES, st.session_state["p_live_compare"]),
-        horizontal=True,
-        label_visibility="collapsed",
+    st.session_state["p_live_approach"] = approach
+
+    if approach == "Semua Pendekatan":
+        model_opts = ["Semua Model Aktif"] + LIVE_VARIANT_OPTIONS
+    else:
+        app_variants = LIVE_TEST_CATALOG.get(approach, [])
+        model_opts = ["Semua Varian Pendekatan Ini"] + [v["full_label"] for v in app_variants]
+
+    cur_model_lbl = (
+        model_opts[0]
+        if st.session_state["p_live_compare"] == "Semua Model"
+        else LIVE_ID_TO_LABEL.get(st.session_state["p_live_single"], model_opts[0])
+    )
+    picked_model = ctrl2.selectbox(
+        "Model",
+        model_opts,
+        index=safe_index(model_opts, cur_model_lbl),
+        key=f"live_model_pick_{approach}",
     )
     threshold_pct = ctrl3.slider(
         "Ambang Keyakinan QC (%)", 40, 95, int(st.session_state["p_live_threshold"]), 5
     )
-    st.session_state["p_live_approach"] = approach
-    st.session_state["p_live_compare"] = compare_mode
     st.session_state["p_live_threshold"] = threshold_pct
     threshold = threshold_pct / 100.0
 
-    if compare_mode == "Satu Model":
-        _approach_ids = [v["variant_id"] for v in LIVE_TEST_CATALOG.get(approach, [])]
-        _cur_single = st.session_state["p_live_single"]
-        if _cur_single not in _approach_ids:
-            _cur_single = _approach_ids[0]
-            st.session_state["p_live_single"] = _cur_single
-        _single_opts = [LIVE_ID_TO_LABEL[v] for v in _approach_ids]
-        picked_single = st.selectbox(
-            "Model dalam Pendekatan",
-            _single_opts,
-            index=_single_opts.index(LIVE_ID_TO_LABEL[_cur_single]),
-            key=f"live_single_pick_{approach}",
-        )
-        st.session_state["p_live_single"] = LIVE_LABEL_TO_ID[picked_single]
-        variant_ids = resolve_variant_ids(approach, compare_mode, st.session_state["p_live_single"])
+    if picked_model in ("Semua Model Aktif", "Semua Varian Pendekatan Ini"):
+        st.session_state["p_live_compare"] = "Semua Model"
+        variant_ids = resolve_variant_ids(approach, "Semua Model", None)
     else:
-        variant_ids = resolve_variant_ids(approach, compare_mode, None)
-        _pair_labels = [LIVE_ID_TO_LABEL[vid] for vid in variant_ids]
+        st.session_state["p_live_compare"] = "Satu Model"
+        st.session_state["p_live_single"] = LIVE_LABEL_TO_ID[picked_model]
+        variant_ids = resolve_variant_ids(approach, "Satu Model", st.session_state["p_live_single"])
+
+    # Filter hanya ke varian yang aktif agar caption dan hasil akurat
+    active_ids = [vid for vid in variant_ids if variant_status.get(vid)]
+    if active_ids:
+        variant_ids = active_ids
         st.caption(
-            "Membandingkan 2 model secara bersamaan: **" + "** vs **".join(_pair_labels) + "**"
+            f"Menjalankan {len(variant_ids)} model aktif: "
+            + " · ".join(LIVE_ID_TO_LABEL[v] for v in variant_ids)
         )
+    else:
+        st.warning("Belum ada artefak model aktif untuk pilihan ini. Klik Sinkronkan Model Drive atau latih lewat notebook Colab.")
 
     live_mode = st.radio(
         "Mode Input",
@@ -2409,11 +2528,12 @@ def render_page_review_audit():
     match_rate = (sesuai_cnt / total_rev * 100.0) if total_rev > 0 else 0.0
     avg_conf = float(df_rev["Keyakinan (%)"].mean()) if total_rev > 0 else 0.0
 
-    m1, m2, m3, m4 = st.columns(4)
-    render_stat_card(m1, "Total Diulas", f"{total_rev}", "Tersimpan di review_log.csv")
-    render_stat_card(m2, "Tingkat Kesesuaian", f"{match_rate:.1f}%", f"{sesuai_cnt} prediksi sesuai", "green")
-    render_stat_card(m3, "Dikoreksi Penguji", f"{koreksi_cnt}", "Perlu tinjauan lanjut", "amber" if koreksi_cnt > 0 else "green")
-    render_stat_card(m4, "Rata-rata Confidence", f"{avg_conf:.1f}%", "Skor model pada sampel")
+    render_stat_strip([
+        {"label": "Total Diulas", "value": f"{total_rev}", "note": "Tersimpan di review_log.csv"},
+        {"label": "Tingkat Kesesuaian", "value": f"{match_rate:.1f}%", "note": f"{sesuai_cnt} prediksi sesuai", "dot": "green"},
+        {"label": "Dikoreksi Penguji", "value": f"{koreksi_cnt}", "note": "Perlu tinjauan lanjut", "dot": "amber" if koreksi_cnt > 0 else "green"},
+        {"label": "Rata-rata Confidence", "value": f"{avg_conf:.1f}%", "note": "Skor model pada sampel"},
+    ])
 
     st.write("")
     v1, v2 = st.columns(2)

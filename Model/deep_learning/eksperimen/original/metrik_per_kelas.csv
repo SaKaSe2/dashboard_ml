@@ -1,0 +1,4 @@
+Kelas,TP,FP,FN,TN,Precision,Recall,Specificity,F1-Score
+Cukup Layak,28,12,5,56,0.7,0.8485,0.8235,0.7671
+Layak,28,7,6,60,0.8,0.8235,0.8955,0.8116
+Tidak Layak,21,5,13,62,0.8077,0.6176,0.9254,0.7

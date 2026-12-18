@@ -1,0 +1,2 @@
+Konfigurasi,Basis,Optimizer,Learning Rate,Batch Size,Best Epoch,Train Acc,Accuracy,Precision (macro),Recall (macro),F1 (macro),Parameter Dilatih,Persentase Parameter,Waktu (s)
+"Config 5 + LoRA (r=8, alpha=16)",CNN Config 5 (SGD Nesterov - BS 16),AdamW (LoRA),0.001,16,1,0.8975,0.6931,0.6941,0.6922,0.6923,75873,"6,23%",80.75

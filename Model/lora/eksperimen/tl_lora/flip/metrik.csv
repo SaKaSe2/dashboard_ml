@@ -1,0 +1,2 @@
+Arsitektur,Layer LoRA,Parameter LoRA,Parameter Dilatih,Persentase dari Total,Optimizer,Best Epoch,Train Acc,Accuracy,Precision (macro),Recall (macro),F1 (macro),Waktu (s)
+VGG16,3,122880,256515,"1,71%",AdamW (LoRA),12,0.86,0.7129,0.7216,0.7115,0.712,2815.25

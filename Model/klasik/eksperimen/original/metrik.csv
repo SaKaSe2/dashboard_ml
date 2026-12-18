@@ -1,0 +1,5 @@
+Filter,Strategi,Kernel,Best C,Best Gamma,PCA Comps,CV F1-macro,Train Acc,Accuracy,Precision (macro),Recall (macro),F1 (macro),Waktu (s)
+Canny,OvR,rbf,10,scale,122,0.6427,0.995,0.6931,0.6925,0.6928,0.6926,10.83
+Canny,OvO,rbf,50,scale,122,0.6337,1.0,0.6832,0.6826,0.683,0.6824,11.02
+Sobel,OvO,rbf,10,0.001,202,0.6441,1.0,0.6733,0.6707,0.6726,0.6716,15.23
+Sobel,OvR,rbf,10,0.001,202,0.6557,1.0,0.6535,0.6476,0.6524,0.6487,13.01

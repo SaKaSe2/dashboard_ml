@@ -1,0 +1,6 @@
+Konfigurasi,Optimizer,Learning Rate,Batch Size,Dropout,Best Epoch,Train Acc,Accuracy,Precision (macro),Recall (macro),F1 (macro),Waktu (s)
+Config 4 (SGD Nesterov - BS 32),SGD,0.008,32,0.35,25,0.91,0.7525,0.7543,0.7528,0.7528,17.47
+Config 5 (SGD Nesterov - BS 16),SGD,0.005,16,0.4,24,0.92,0.7327,0.7323,0.7326,0.7324,19.07
+Config 2 (RMSprop - LR 8e-4),RMSprop,0.0008,16,0.35,16,0.9325,0.7129,0.7115,0.7124,0.7116,16.72
+Config 1 (Baseline - Adam),Adam,0.001,32,0.4,15,0.8075,0.6931,0.6916,0.6925,0.6919,14.47
+Config 3 (AdamW - Regularized),AdamW,0.001,16,0.4,10,0.78,0.6832,0.6864,0.6824,0.6837,14.48

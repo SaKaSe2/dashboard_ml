@@ -1,0 +1,2 @@
+Konfigurasi,Basis,Optimizer,Learning Rate,Batch Size,Best Epoch,Train Acc,Accuracy,Precision (macro),Recall (macro),F1 (macro),Parameter Dilatih,Persentase Parameter,Waktu (s)
+"Config 3 + LoRA (r=8, alpha=16)",CNN Config 3 (AdamW - Regularized),AdamW (LoRA),0.001,16,10,0.995,0.7228,0.7225,0.7225,0.7224,75873,"6,23%",122.14

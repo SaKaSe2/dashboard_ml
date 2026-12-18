@@ -1,0 +1,4 @@
+Arsitektur,Akurasi TL Standard Dokumen (%),Selisih LoRA (poin %)
+ResNet50,73.27,0.0
+VGG16,73.27,2.97
+MobileNetV2,69.31,3.96

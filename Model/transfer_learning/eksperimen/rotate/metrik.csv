@@ -1,0 +1,4 @@
+Arsitektur,Total Params,Trainable Head,Optimizer,Best Epoch,Train Acc,Accuracy,Precision (macro),Recall (macro),F1 (macro),Waktu (s)
+ResNet50,24120707,532995,RMSprop (LR=0.0008),16,0.8775,0.7426,0.741,0.7427,0.7405,47.58
+VGG16,14848323,133635,Adam (LR=0.001),16,0.81,0.7327,0.7331,0.7317,0.7315,98.33
+MobileNetV2,2591299,333315,SGD (LR=0.005),18,0.79,0.6733,0.6764,0.6711,0.6653,20.71
